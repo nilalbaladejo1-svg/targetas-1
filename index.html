@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tarjetas de estudio · Máster UNIR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4c6ef5">
+<link rel="icon" type="image/png" href="icono-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tarjetas UNIR">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root{
+    --bg:#f4f5f9; --panel:#fff; --txt:#1f2430; --muted:#6b7385; --line:#e2e5ee;
+    --ok:#1faa59; --ko:#e03b3b; --accent:#4c6ef5; --shadow:0 6px 24px rgba(30,40,80,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#14171f; --panel:#1d212c; --txt:#eceff6; --muted:#9aa3b8; --line:#2a3040; --shadow:0 6px 24px rgba(0,0,0,.4); }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:manipulation;-webkit-text-size-adjust:100%}
+  @media (max-width:520px){ .app{padding:14px 12px 30px} .grid{grid-template-columns:1fr} .chip{min-width:100%;max-width:100%} .mark{width:76px;height:76px} .answer{gap:34px} }
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .app{max-width:980px;margin:0 auto;padding:20px 16px 40px;min-height:100%}
+  h1{font-size:1.5rem;margin:.2em 0 .1em} h2{font-size:1.2rem;margin:.2em 0}
+  .sub{color:var(--muted);margin:0 0 18px}
+  .topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .topbar .spacer{flex:1}
+  .btn{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;box-shadow:var(--shadow)}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.primary[disabled]{opacity:.45;cursor:not-allowed}
+  .btn.small{padding:6px 10px;font-size:.85rem;box-shadow:none}
+  .banner{background:#fff3cd;color:#664d03;border:1px solid #ffe69c;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:.9rem}
+
+  /* menú */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+  .asig{background:var(--panel);border:1px solid var(--line);border-left:8px solid var(--c);border-radius:16px;padding:16px;text-align:left;box-shadow:var(--shadow);transition:transform .12s}
+  .asig:hover{transform:translateY(-2px)}
+  .asig .em{font-size:2rem}
+  .asig .nm{font-weight:650;margin:6px 0 2px}
+  .asig .meta{color:var(--muted);font-size:.85rem}
+  .bar{height:7px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+  .bar>i{display:block;height:100%;background:var(--ok)}
+  .switch{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;box-shadow:var(--shadow);user-select:none;cursor:pointer}
+  .switch input{width:18px;height:18px;accent-color:var(--ko)}
+
+  /* temas */
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px}
+  .chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 14px;min-width:210px;max-width:320px;text-align:left}
+  .chip b{font-size:1rem}
+  .chip span{color:var(--muted);font-size:.82rem}
+  .chip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--panel))}
+  .chip.on b::before{content:"✓ "}
+  .chip.empty{opacity:.45;cursor:not-allowed}
+
+  /* tarjeta */
+  .stage{display:flex;flex-direction:column;align-items:center;gap:16px}
+  .scene{perspective:1400px;width:min(640px,100%);height:min(66vh,500px);min-height:380px}
+  .card{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+  .card.flip{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:46px 20px 20px;text-align:center;border-top:10px solid var(--c);overflow:hidden}
+  .face.back{transform:rotateY(180deg)}
+  .pic{display:flex;align-items:center;justify-content:center;height:42%;width:100%;flex:0 1 auto}
+  .pic .emo{font-size:clamp(3.5rem,14vw,6.5rem);line-height:1}
+  .pic img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+  .pic.small{height:28%}
+  .pic.small .emo{font-size:3rem}
+  .concepto{font-size:clamp(1.35rem,4.2vw,2rem);font-weight:700;line-height:1.2}
+  .back .concepto{font-size:1rem;color:var(--muted);font-weight:600}
+  .resp{font-size:clamp(1.05rem,2.8vw,1.4rem);line-height:1.4}
+  .hint{color:var(--muted);font-size:.85rem}
+  .tag{position:absolute;top:14px;left:18px;font-size:.78rem;color:var(--muted)}
+  .answer{display:flex;gap:26px;height:84px;align-items:center}
+  .mark{width:84px;height:84px;border-radius:50%;border:5px solid;background:transparent;font-size:2.6rem;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1;transition:transform .1s}
+  .mark:hover{transform:scale(1.08)}
+  .mark.ko{color:var(--ko);border-color:var(--ko)} .mark.ko:hover{background:var(--ko);color:#fff}
+  .mark.ok{color:var(--ok);border-color:var(--ok)} .mark.ok:hover{background:var(--ok);color:#fff}
+  .answer.hidden{visibility:hidden}
+  .session{color:var(--muted);font-size:.9rem}
+
+  /* estadísticas */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:.92rem;vertical-align:middle}
+  th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);cursor:pointer;user-select:none}
+  td.num{white-space:nowrap}
+  .pct{display:flex;align-items:center;gap:8px;min-width:140px}
+  .pct .bar{flex:1;margin:0}
+  .low{color:var(--ko);font-weight:700}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .pill{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:5px 12px;font-size:.85rem}
+  .pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .empty{color:var(--muted);text-align:center;padding:40px 10px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script src="tarjetas.js" charset="utf-8"></script>
+<script>
+(() => {
+"use strict";
+/* ---------- almacenamiento ---------- */
+const K_STATS = "tarjetas_stats_v1", K_PREFS = "tarjetas_prefs_v1", K_IMG = "tarjetas_img_v1";
+let storageOK = true;
+const mem = {};
+function load(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ storageOK=false; return mem[k] ?? def; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ storageOK=false; mem[k]=v; } }
+
+let stats = load(K_STATS, {});            // id -> {a: aciertos, i: intentos}
+let prefs = load(K_PREFS, { soloErrores:false, temas:{} });
+let imgCache = load(K_IMG, {});
+
+const ASIG = window.ASIGNATURAS, CARDS = window.TARJETAS, TEMAS = window.TEMAS || {};
+const asigById = Object.fromEntries(ASIG.map(a => [a.id, a]));
+
+/* ---------- datos derivados ---------- */
+function temasDe(c){
+  if (/^\s*examen/i.test(c.tema)) return ["E"];
+  const m = c.tema.match(/\d+/g);
+  return m ? m.map(n => String(+n)) : ["E"];
+}
+CARDS.forEach(c => c._temas = temasDe(c));
+const S = id => stats[id] || { a:0, i:0 };
+const pct = id => { const s = S(id); return s.i ? s.a / s.i : null; };
+const esError = id => { const p = pct(id); return p !== null && p < 0.20; };
+const cardsDe = asig => CARDS.filter(c => c.asig === asig);
+const $ = (s, el=document) => el.querySelector(s);
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+/* ---------- estado de la interfaz ---------- */
+const ui = { pantalla:"menu", asig:null, temasSel:[], actual:null, volteada:false, ultimo:null, sesion:{ok:0,ko:0}, filtroStats:"todas", orden:{col:"pct", asc:true} };
+const app = $("#app");
+const banner = () => storageOK ? "" : `<div class="banner">⚠️ Este navegador no deja guardar datos: tu progreso se perderá al cerrar. Usa «Exportar progreso» en Estadísticas.</div>`;
+
+function ir(p){ ui.pantalla = p; render(); window.scrollTo(0,0); }
+
+/* ---------- selección ponderada ---------- */
+function peso(c){
+  const s = S(c.id);
+  if (!s.i) return 3;                       // sin ver: prioridad media-alta
+  const p = s.a / s.i;
+  return 0.5 + 5 * Math.pow(1 - p, 2);      // fallar mucho => hasta 5,5 ; acertar siempre => 0,5
+}
+function elegibles(){
+  let lista = cardsDe(ui.asig).filter(c => c._temas.some(t => ui.temasSel.includes(t)));
+  if (prefs.soloErrores) lista = lista.filter(c => esError(c.id));
+  return lista;
+}
+function siguiente(){
+  const lista = elegibles();
+  if (!lista.length) return null;
+  let pool = lista.length > 1 ? lista.filter(c => c.id !== ui.ultimo) : lista;
+  const total = pool.reduce((t,c) => t + peso(c), 0);
+  let r = Math.random() * total;
+  for (const c of pool){ r -= peso(c); if (r <= 0) return c; }
+  return pool[pool.length - 1];
+}
+
+/* ---------- imágenes (Wikipedia, si hay internet) ---------- */
+const enCurso = {};
+async function imagenDe(c){
+  if (c.img) return c.img;
+  if (imgCache[c.id]) return imgCache[c.id];
+  if (!c.wiki || enCurso[c.id] === "fallo") return null;
+  const lista = Array.isArray(c.wiki) ? c.wiki : [c.wiki];
+  for (const w of lista){
+    const en = w.startsWith("en:"), titulo = en ? w.slice(3) : w, lang = en ? "en" : "es";
+    try{
+      const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=700&titles=${encodeURIComponent(titulo)}`;
+      const r = await fetch(url); const j = await r.json();
+      const pages = Object.values(j.query.pages || {});
+      const src = pages.length && pages[0].thumbnail && pages[0].thumbnail.source;
+      if (src){ imgCache[c.id] = src; save(K_IMG, imgCache); return src; }
+    }catch(e){ /* sin internet o bloqueado */ }
+  }
+  enCurso[c.id] = "fallo";
+  return null;
+}
+function pintarImagen(c){
+  imagenDe(c).then(src => {
+    if (!src || ui.actual !== c) return;
+    document.querySelectorAll(".pic").forEach(p => {
+      const img = new Image(); img.alt = c.concepto; img.src = src;
+      img.onload = () => { p.innerHTML = ""; p.appendChild(img); };
+    });
+  });
+}
+
+/* ---------- pantallas ---------- */
+function render(){
+  document.title = "Tarjetas de estudio · Máster UNIR";
+  ({ menu:vMenu, temas:vTemas, tarjeta:vTarjeta, stats:vStats }[ui.pantalla])();
+}
+
+function vMenu(){
+  const hayErrores = CARDS.some(c => esError(c.id));
+  app.innerHTML = `
+    ${banner()}
+    <h1>📚 Tarjetas de estudio</h1>
+    <p class="sub">Elige una asignatura. Las tarjetas que más fallas salen más a menudo.</p>
+    <div class="topbar">
+      <label class="switch" title="Solo tarjetas con menos del 20 % de aciertos">
+        <input type="checkbox" id="soloErr" ${prefs.soloErrores ? "checked":""}>
+        <span><b>Repasar solo errores</b> <span class="sub" style="margin:0">(menos del 20 % de aciertos${hayErrores ? "" : " · aún no hay ninguna"})</span></span>
+      </label>
+      <span class="spacer"></span>
+      <button class="btn" id="btnStats">📊 Estadísticas</button>
+    </div>
+    <div class="grid">
+      ${ASIG.map(a => {
+        const cs = cardsDe(a.id), vistas = cs.filter(c => S(c.id).i > 0);
+        const media = vistas.length ? Math.round(100 * vistas.reduce((t,c) => t + pct(c.id), 0) / vistas.length) : 0;
+        const errs = cs.filter(c => esError(c.id)).length;
+        return `<button class="asig" data-a="${a.id}" style="--c:${a.color}">
+          <div class="em">${a.emoji}</div><div class="nm">${esc(a.nombre)}</div>
+          <div class="meta">${cs.length} tarjetas · ${vistas.length} practicadas · ${errs} por repasar</div>
+          <div class="bar"><i style="width:${media}%"></i></div>
+          <div class="meta" style="margin-top:4px">Dominio medio: ${media} %</div></button>`;
+      }).join("")}
+    </div>`;
+  $("#soloErr").onchange = e => { prefs.soloErrores = e.target.checked; save(K_PREFS, prefs); vMenu(); };
+  $("#btnStats").onclick = () => ir("stats");
+  app.querySelectorAll(".asig").forEach(b => b.onclick = () => { ui.asig = b.dataset.a; ui.temasSel = (prefs.temas[ui.asig] || []).slice(); ir("temas"); });
+}
+
+function listaTemas(asig){
+  const nums = [...new Set(cardsDe(asig).flatMap(c => c._temas))];
+  const n = nums.filter(t => t !== "E").sort((a,b) => a - b);
+  return nums.includes("E") ? [...n, "E"] : n;
+}
+function vTemas(){
+  const a = asigById[ui.asig], temas = listaTemas(ui.asig);
+  const cuenta = t => cardsDe(ui.asig).filter(c => c._temas.includes(t) && (!prefs.soloErrores || esError(c.id))).length;
+  const total = elegibles().length;
+  app.innerHTML = `
+    ${banner()}
+    <div class="topbar"><button class="btn" id="back">← Asignaturas</button><span class="spacer"></span>
+      ${prefs.soloErrores ? `<span class="pill on">Solo errores (&lt; 20 %)</span>` : ""}</div>
+    <h2>${a.emoji} ${esc(a.nombre)}</h2>
+    <p class="sub">Marca los temas que quieres estudiar: solo saldrán tarjetas de los temas seleccionados.</p>
+    <div class="topbar">
+      <button class="btn small" id="todos">Seleccionar todos</button>
+      <button class="btn small" id="ninguno">Quitar todos</button>
+    </div>
+    <div class="chips" style="--c:${a.color}">
+      ${temas.map(t => {
+        const n = cuenta(t), on = ui.temasSel.includes(t);
+        const nombre = t === "E" ? "Examen" : "Tema " + t;
+        const desc = t === "E" ? "Consejos, preguntas y casos de examen" : (TEMAS[ui.asig] && TEMAS[ui.asig][t]) || "";
+        return `<button class="chip ${on ? "on":""} ${n ? "" : "empty"}" data-t="${t}" ${n ? "" : "disabled"}>
+          <b>${nombre}</b><span>${esc(desc)}</span><span>${n} tarjeta${n === 1 ? "" : "s"}</span></button>`;
+      }).join("")}
+    </div>
+    <button class="btn primary" id="go" ${total ? "" : "disabled"}>Empezar · ${total} tarjeta${total === 1 ? "" : "s"}</button>
+    ${(!total && ui.temasSel.length) ? `<p class="sub">No hay tarjetas que cumplan el filtro${prefs.soloErrores ? " de errores" : ""} en esos temas.</p>` : ""}`;
+  $("#back").onclick = () => ir("menu");
+  const guardar = () => { prefs.temas[ui.asig] = ui.temasSel.slice(); save(K_PREFS, prefs); vTemas(); };
+  app.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    const t = b.dataset.t; ui.temasSel = ui.temasSel.includes(t) ? ui.temasSel.filter(x => x !== t) : [...ui.temasSel, t]; guardar();
+  });
+  $("#todos").onclick = () => { ui.temasSel = temas.filter(t => cuenta(t)); guardar(); };
+  $("#ninguno").onclick = () => { ui.temasSel = []; guardar(); };
+  $("#go").onclick = () => { ui.sesion = {ok:0, ko:0}; ui.ultimo = null; ui.actual = siguiente(); ui.volteada = false; ir("tarjeta"); };
+}
+
+function vTarjeta(){
+  const a = asigById[ui.asig], c = ui.actual;
+  if (!c){
+    app.innerHTML = `<div class="topbar"><button class="btn" id="back">← Temas</button></div>
+      <div class="empty">🎉 No hay tarjetas para repasar con este filtro.</div>`;
+    $("#back").onclick = () => ir("temas"); return;
+  }
+  const tema = c._temas[0] === "E" ? "Examen" : c.tema;
+  const s = S(c.id), p = s.i ? Math.round(100 * s.a / s.i) + " %" : "sin intentar";
+  const pic = `<div class="pic"><span class="emo">${c.emoji || "📌"}</span></div>`;
+  app.innerHTML = `
+    ${banner()}
+    <div class="topbar"><button class="btn" id="back">← Temas</button><span class="spacer"></span>
+      <span class="session">Esta sesión: ✓ ${ui.sesion.ok} · ✕ ${ui.sesion.ko}</span></div>
+    <div class="stage" style="--c:${a.color}">
+      <div class="scene"><div class="card ${ui.volteada ? "flip":""}" id="card">
+        <div class="face front"><span class="tag">${esc(a.corto)} · ${esc(tema)}</span>
+          ${pic}<div class="concepto">${esc(c.concepto)}</div><div class="hint">Toca la tarjeta para ver la respuesta · tus aciertos: ${p}</div></div>
+        <div class="face back"><span class="tag">${esc(a.corto)} · ${esc(tema)}</span>
+          <div class="concepto">${esc(c.concepto)}</div><div class="resp">${esc(c.respuesta)}</div>
+          <div class="pic small"><span class="emo">${c.emoji || "📌"}</span></div></div>
+      </div></div>
+      <div class="answer ${ui.volteada ? "" : "hidden"}" id="answer">
+        <button class="mark ko" id="ko" title="Fallé (←)">✕</button>
+        <button class="mark ok" id="ok" title="Acerté (→)">○</button>
+      </div>
+      <div class="hint">Teclado: Espacio = girar · ← o X = fallé · → o O = acerté</div>
+    </div>`;
+  $("#back").onclick = () => ir("temas");
+  $("#card").onclick = girar;
+  $("#ko").onclick = () => responder(false);
+  $("#ok").onclick = () => responder(true);
+  pintarImagen(c);
+}
+function girar(){
+  ui.volteada = !ui.volteada;
+  $("#card").classList.toggle("flip", ui.volteada);
+  $("#answer").classList.toggle("hidden", !ui.volteada);
+}
+function responder(acierto){
+  const c = ui.actual; if (!c || !ui.volteada) return;
+  const s = stats[c.id] || (stats[c.id] = { a:0, i:0 });
+  s.i++; if (acierto) s.a++;
+  save(K_STATS, stats);
+  ui.sesion[acierto ? "ok" : "ko"]++;
+  ui.ultimo = c.id;
+  ui.actual = siguiente(); ui.volteada = false;
+  vTarjeta();
+}
+
+function vStats(){
+  const f = ui.filtroStats;
+  let filas = CARDS.filter(c => f === "todas" || c.asig === f);
+  const val = {
+    concepto: c => c.concepto.toLowerCase(), asig: c => asigById[c.asig].corto, intentos: c => S(c.id).i,
+    pct: c => { const p = pct(c.id); return p === null ? 2 : p; }   // sin intentar al final
+  }[ui.orden.col];
+  filas.sort((x,y) => { const a = val(x), b = val(y); return (a < b ? -1 : a > b ? 1 : 0) * (ui.orden.asc ? 1 : -1); });
+  const intentadas = filas.filter(c => S(c.id).i > 0);
+  const global = intentadas.length ? Math.round(100 * intentadas.reduce((t,c) => t + S(c.id).a, 0) / intentadas.reduce((t,c) => t + S(c.id).i, 0)) : 0;
+  const flecha = col => ui.orden.col === col ? (ui.orden.asc ? " ▲" : " ▼") : "";
+  app.innerHTML = `
+    ${banner()}
+    <div class="topbar"><button class="btn" id="back">← Menú</button><span class="spacer"></span>
+      <button class="btn small" id="exp">⬇ Exportar progreso</button>
+      <button class="btn small" id="imp">⬆ Importar</button>
+      <button class="btn small" id="reset">🗑 Reiniciar</button>
+      <input type="file" id="file" accept="application/json" hidden></div>
+    <h2>📊 Estadísticas</h2>
+    <p class="sub">${intentadas.length} de ${filas.length} tarjetas practicadas · acierto global ${global} % · en rojo: menos del 20 % (se repasan con «Repasar solo errores»).</p>
+    <div class="filters">
+      <button class="pill ${f === "todas" ? "on":""}" data-f="todas">Todas</button>
+      ${ASIG.map(a => `<button class="pill ${f === a.id ? "on":""}" data-f="${a.id}">${a.emoji} ${esc(a.corto)}</button>`).join("")}
+    </div>
+    <div class="panel"><table>
+      <thead><tr><th data-c="concepto">Concepto${flecha("concepto")}</th><th data-c="asig">Asignatura / tema${flecha("asig")}</th>
+        <th data-c="intentos">Aciertos${flecha("intentos")}</th><th data-c="pct">% aciertos${flecha("pct")}</th></tr></thead>
+      <tbody>${filas.map(c => {
+        const s = S(c.id), p = pct(c.id), bajo = p !== null && p < 0.2;
+        return `<tr><td>${c.emoji || ""} ${esc(c.concepto)}</td>
+          <td>${esc(asigById[c.asig].corto)} · ${esc(c.tema)}</td>
+          <td class="num">${s.a} / ${s.i}</td>
+          <td><div class="pct">${p === null ? `<span class="hint">sin intentar</span>` :
+            `<span class="${bajo ? "low" : ""}" style="min-width:42px">${Math.round(p*100)} %</span><div class="bar"><i style="width:${p*100}%;background:${bajo ? "var(--ko)" : "var(--ok)"}"></i></div>`}</div></td></tr>`;
+      }).join("")}</tbody></table></div>`;
+  $("#back").onclick = () => ir("menu");
+  app.querySelectorAll(".pill").forEach(b => b.onclick = () => { ui.filtroStats = b.dataset.f; vStats(); });
+  app.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const col = th.dataset.c; ui.orden = ui.orden.col === col ? { col, asc: !ui.orden.asc } : { col, asc: true }; vStats();
+  });
+  $("#exp").onclick = () => {
+    const blob = new Blob([JSON.stringify({ version:1, stats, prefs }, null, 1)], { type:"application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "progreso-tarjetas.json"; a.click();
+  };
+  $("#imp").onclick = () => $("#file").click();
+  $("#file").onchange = e => {
+    const fl = e.target.files[0]; if (!fl) return;
+    fl.text().then(t => { try{
+      const d = JSON.parse(t); if (!d.stats) throw 0;
+      stats = d.stats; if (d.prefs) prefs = d.prefs; save(K_STATS, stats); save(K_PREFS, prefs); vStats();
+    }catch(x){ alert("Ese archivo no es un progreso válido."); } });
+  };
+  $("#reset").onclick = () => {
+    const alcance = f === "todas" ? "TODAS las asignaturas" : asigById[f].corto;
+    if (!confirm("¿Borrar los aciertos de " + alcance + "? No se puede deshacer.")) return;
+    CARDS.filter(c => f === "todas" || c.asig === f).forEach(c => delete stats[c.id]);
+    save(K_STATS, stats); vStats();
+  };
+}
+
+/* ---------- teclado ---------- */
+document.addEventListener("keydown", e => {
+  if (ui.pantalla !== "tarjeta" || !ui.actual) return;
+  const k = e.key.toLowerCase();
+  if (k === " " || k === "enter" || k === "arrowup" || k === "arrowdown"){ e.preventDefault(); girar(); }
+  else if (ui.volteada && (k === "arrowleft" || k === "x")) responder(false);
+  else if (ui.volteada && (k === "arrowright" || k === "o")) responder(true);
+  else if (k === "escape") ir("temas");
+});
+
+render();
+/* Modo sin conexión (solo funciona servida por http/https, no abriendo el archivo directamente) */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Tarjetas de estudio · Máster UNIR",
+  "short_name": "Tarjetas UNIR",
+  "description": "Tarjetas para estudiar el Máster de Formación del Profesorado",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14171f",
+  "theme_color": "#4c6ef5",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
