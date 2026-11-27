@@ -137,8 +137,9 @@
   .note{color:var(--muted);font-size:.85rem;margin:6px 0 16px}
 
   /* mapa conceptual */
-  .mapa{width:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
-  .mapa svg{display:block;min-width:820px;width:100%;height:auto}
+  .mapa{width:100%;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .mapa svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+  .mapa svg:active{cursor:grabbing}
   .mapa text{font-family:inherit;fill:var(--txt);pointer-events:none}
   .mapa .nd{cursor:pointer}
   .mapa .nd:hover rect,.mapa .nd:hover circle{stroke-width:4}
@@ -171,7 +172,7 @@ function load(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.p
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ storageOK=false; mem[k]=v; } }
 
 let stats = load(K_STATS, {});            // id -> {a, i, box, due, last, lm}
-let prefs = Object.assign({ soloErrores:false, temas:{}, metodo:"auto", espaciado:false, orden:"mezcla", vista:"temas" }, load(K_PREFS, {}));
+let prefs = Object.assign({ soloErrores:false, temas:{}, metodo:"auto", espaciado:false, orden:"mezcla", vista:"temas", pinchInvertido:false }, load(K_PREFS, {}));
 let imgCache = load(K_IMG, {});
 let ret = load(K_RET, {});                // método -> {a,i}: repasos hechos 12 h o más después
 
@@ -658,8 +659,47 @@ function wrapTxt(t, max, lines){
 }
 const tinte = m => m == null ? "color-mix(in srgb,var(--line) 70%,var(--panel))" : `hsl(${Math.round(m * 120)} 60% 45% / .38)`;
 function dominio(cs){ const v = cs.filter(c => S(c.id).i > 0); return v.length ? v.reduce((t, c) => t + pct(c.id), 0) / v.length : null; }
+/* Zoom del mapa: dos dedos (pellizco), rueda del ratón y arrastrar para mover. Se cambia el viewBox del SVG. */
+function activarZoom(svg){
+  const mp = ui.mapa, v = mp.view;
+  const aplicar = () => svg.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
+  const aSvg = (cx, cy) => { const r = svg.getBoundingClientRect(); return { x: v.x + (cx - r.left) / r.width * v.w, y: v.y + (cy - r.top) / r.height * v.h }; };
+  const zoom = (f, cx, cy) => {                          // f > 1 acerca, f < 1 aleja
+    const r = svg.getBoundingClientRect();
+    if (cx == null){ cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+    const p = aSvg(cx, cy), nw = Math.min(1800, Math.max(220, v.w / f)), k = nw / v.w;
+    v.x = p.x - (p.x - v.x) * k; v.y = p.y - (p.y - v.y) * k; v.w = nw; v.h = nw; aplicar();
+  };
+  const pts = new Map(); let ultimaDist = 0, ultimoMid = null, movido = 0;
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const mid = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  svg.addEventListener("pointerdown", e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) movido = 0;
+    if (pts.size === 2){ ultimaDist = dist(); ultimoMid = mid(); movido = 99; }
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2){
+      const d = dist(), m = mid();
+      if (ultimaDist > 0){ const ratio = d / ultimaDist; zoom(prefs.pinchInvertido ? 1 / ratio : ratio, m.x, m.y); }   // ratio > 1: los dedos se separan
+      const r = svg.getBoundingClientRect(); v.x -= (m.x - ultimoMid.x) / r.width * v.w; v.y -= (m.y - ultimoMid.y) / r.height * v.h; aplicar();
+      ultimaDist = d; ultimoMid = m;
+    } else if (pts.size === 1){
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y; movido += Math.abs(dx) + Math.abs(dy);
+      if (movido > 8){ const r = svg.getBoundingClientRect(); v.x -= dx / r.width * v.w; v.y -= dy / r.height * v.h; aplicar(); }
+    }
+  });
+  const fin = e => { pts.delete(e.pointerId); if (pts.size < 2) ultimaDist = 0; };
+  svg.addEventListener("pointerup", fin); svg.addEventListener("pointercancel", fin); svg.addEventListener("pointerleave", fin);
+  svg.addEventListener("click", e => { if (movido > 8){ e.stopPropagation(); e.preventDefault(); movido = 0; } }, true);   // un arrastre no abre el nodo
+  svg.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+  return zoom;
+}
 function vMapa(){
   const a = asigById[ui.asig], mp = ui.mapa, temas = listaTemas(ui.asig), cs = cardsDe(ui.asig);
+  if (!mp.view) mp.view = { x:0, y:0, w:1000, h:1000 };
   const nom = t => t === "E" ? "Examen" : "Tema " + t;
   const tit = t => t === "E" ? "Consejos y casos de examen" : (TEMAS[ui.asig] && TEMAS[ui.asig][t]) || "";
   const delTema = t => cs.filter(c => c._temas.includes(t));
@@ -705,7 +745,7 @@ function vMapa(){
           <div class="topbar" style="margin-top:10px"><button class="btn small" id="estCard">Estudiar este concepto</button></div></div>`;
       }
     }
-    cuerpo = `<div class="mapa"><svg viewBox="0 0 1000 1000" role="img" aria-label="Mapa conceptual de ${esc(a.nombre)}">${aristas}${centro}${nodos}</svg></div>${panel}`;
+    cuerpo = `<div class="mapa"><svg viewBox="${mp.view.x} ${mp.view.y} ${mp.view.w} ${mp.view.h}" role="img" aria-label="Mapa conceptual de ${esc(a.nombre)}">${aristas}${centro}${nodos}</svg></div>${panel}`;
   } else {
     cuerpo = `<div class="esq">${temas.map(t => { const cc = delTema(t);
       return `<details ${mp.tema === t ? "open" : ""}><summary><span class="dot" style="background:${tinte(dominio(cc))}"></span>${nom(t)} · ${esc(tit(t))} <span class="hint">(${cc.length})</span></summary>
@@ -721,19 +761,30 @@ function vMapa(){
       ${mp.vista === "mapa" && mp.tema ? `<button class="btn small primary" id="estTema">Estudiar este tema</button>` : ""}</div>
     <h2>${a.emoji} ${esc(a.nombre)}</h2>
     <p class="sub">${mp.vista === "mapa" ? (mp.tema ? "Toca un concepto para ver su significado." : "Toca un tema para ver sus conceptos.") : "Despliega un tema y luego un concepto."}</p>
+    ${mp.vista === "mapa" ? `<div class="topbar">
+      <button class="btn small" id="zMas" title="Acercar">＋</button><button class="btn small" id="zMenos" title="Alejar">－</button>
+      <button class="btn small" id="zRes">⟲ Restablecer</button>
+      <button class="btn small" id="zInv" title="Cambia qué gesto acerca y cuál aleja">${prefs.pinchInvertido ? "Gesto: juntar los dedos = acercar" : "Gesto: separar los dedos = acercar"}</button>
+      <span class="hint">Dos dedos para el zoom · arrastra para mover</span></div>` : ""}
     <div class="leyenda"><span><i style="background:${tinte(null)}"></i>sin practicar</span>
       <span><i style="background:${tinte(0.1)}"></i>lo fallas</span><span><i style="background:${tinte(0.5)}"></i>a medias</span><span><i style="background:${tinte(0.95)}"></i>lo dominas</span></div>
     ${cuerpo}`;
   $("#back").onclick = () => ir("temas");
   $("#vMap").onclick = () => { mp.vista = "mapa"; vMapa(); };
   $("#vEsq").onclick = () => { mp.vista = "esquema"; vMapa(); };
-  if ($("#subir")) $("#subir").onclick = () => { mp.tema = null; mp.card = null; vMapa(); };
+  if ($("#subir")) $("#subir").onclick = () => { mp.tema = null; mp.card = null; mp.view = null; vMapa(); };
+  if ($(".mapa svg")){
+    const zoom = activarZoom($(".mapa svg"));
+    $("#zMas").onclick = () => zoom(1.35); $("#zMenos").onclick = () => zoom(1 / 1.35);
+    $("#zRes").onclick = () => { mp.view = null; vMapa(); };
+    $("#zInv").onclick = () => { prefs.pinchInvertido = !prefs.pinchInvertido; guardarPrefs(); vMapa(); };
+  }
   if ($("#estTema")) $("#estTema").onclick = () => { ui.temasSel = [mp.tema]; iniciarSesion(); ir("tarjeta"); };
   if ($("#estCard")) $("#estCard").onclick = () => {
     const c = CARDS.find(x => x.id === mp.card); ui.temasSel = c._temas.slice(); const l = [c]; l._fijo = true; iniciarSesion(l); ir("tarjeta");
   };
   app.querySelectorAll(".nd").forEach(g => g.onclick = () => {
-    if (g.dataset.t){ mp.tema = g.dataset.t; mp.card = null; } else mp.card = g.dataset.c;
+    if (g.dataset.t){ mp.tema = g.dataset.t; mp.card = null; mp.view = null; } else mp.card = g.dataset.c;
     vMapa();
   });
 }
