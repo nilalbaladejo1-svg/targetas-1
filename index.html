@@ -52,6 +52,15 @@
   .switch input{width:18px;height:18px;accent-color:var(--ko)}
 
   /* temas */
+  h3{margin:18px 0 6px;font-size:1.05rem}
+  .exl{margin:.3em 0 .8em;padding-left:1.2em}.exl li{margin:.3em 0}
+  .excaso{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:0 0 14px}
+  .excaso h3{margin-top:4px}
+  .exap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+  .exh{margin-bottom:8px}
+  .extxt{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+  .exck{display:flex;gap:8px;align-items:flex-start;margin:.5em 0;color:var(--muted);font-size:.92rem}
+  .exck input{margin-top:.3em}
   .chips{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px}
   .chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 14px;min-width:210px;max-width:320px;text-align:left}
   .chip b{font-size:1rem}
@@ -161,11 +170,12 @@
 <div class="app" id="app"></div>
 
 <script src="tarjetas.js" charset="utf-8"></script>
+<script src="examen.js" charset="utf-8"></script>
 <script>
 (() => {
 "use strict";
 /* ---------- almacenamiento ---------- */
-const K_STATS = "tarjetas_stats_v1", K_PREFS = "tarjetas_prefs_v1", K_IMG = "tarjetas_img_v1", K_RET = "tarjetas_ret_v1";
+const K_STATS = "tarjetas_stats_v1", K_PREFS = "tarjetas_prefs_v1", K_IMG = "tarjetas_img_v1", K_RET = "tarjetas_ret_v1", K_EXAM = "tarjetas_exam_v1";
 let storageOK = true;
 const mem = {};
 function load(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ storageOK=false; return mem[k] ?? def; } }
@@ -175,6 +185,8 @@ let stats = load(K_STATS, {});            // id -> {a, i, box, due, last, lm}
 let prefs = Object.assign({ soloErrores:false, temas:{}, metodo:"auto", espaciado:false, orden:"mezcla", vista:"temas", pinchInvertido:false }, load(K_PREFS, {}));
 let imgCache = load(K_IMG, {});
 let ret = load(K_RET, {});                // método -> {a,i}: repasos hechos 12 h o más después
+let exData = load(K_EXAM, {});            // "asig|caso|apartado" -> {txt, ok:[índices de ideas marcadas]}
+const EXA = window.EXAMEN || {}, EXC = window.EXAMEN_COMUN || { formato:[], plantilla:[] };
 
 const ASIG = window.ASIGNATURAS, CARDS = window.TARJETAS, TEMAS = window.TEMAS || {};
 const asigById = Object.fromEntries(ASIG.map(a => [a.id, a]));
@@ -357,7 +369,7 @@ function pintarImagen(c){
 /* ---------- pantallas ---------- */
 function render(){
   document.title = "Tarjetas de estudio · Máster UNIR";
-  ({ menu:vMenu, temas:vTemas, tarjeta:vTarjeta, stats:vStats, volcado:vVolcado, mapa:vMapa }[ui.pantalla])();
+  ({ menu:vMenu, temas:vTemas, tarjeta:vTarjeta, stats:vStats, volcado:vVolcado, mapa:vMapa, examen:vExamen }[ui.pantalla])();
 }
 
 function vMenu(){
@@ -446,7 +458,7 @@ function vTemas(){
     <div class="topbar">
       <button class="btn small ${prefs.vista === "contenidos" ? "" : "primary"}" id="vTemasBtn">Por temas</button>
       <button class="btn small ${prefs.vista === "contenidos" ? "primary" : ""}" id="vContBtn">Por contenidos</button>
-      <button class="btn small" id="todos">
+      <button class="btn small" id="todos">Seleccionar todos</button>
       <button class="btn small" id="ninguno">Quitar todos</button>
     </div>
     <div class="chips" style="--c:${a.color}">
@@ -462,6 +474,7 @@ function vTemas(){
       <button class="btn primary" id="go" ${total ? "" : "disabled"}>Empezar · ${total} tarjeta${total === 1 ? "" : "s"}</button>
       <button class="btn" id="volc" ${ui.temasSel.length ? "" : "disabled"} title="Escribe todo lo que recuerdas y comprueba qué te falta">🧠 Volcado de memoria</button>
       <button class="btn" id="mapaBtn" title="Árbol de la asignatura: temas y conceptos">🌳 Mapa conceptual</button>
+      ${EXA[ui.asig] ? `<button class="btn" id="exBtn" title="Cómo es el examen, casos para practicar y tus trabajos">📝 Examen y ejercicios</button>` : ""}
     </div>
     ${(!total && ui.temasSel.length) ? `<p class="sub">No hay tarjetas que cumplan los filtros activos en esos temas.</p>` : ""}`;
   $("#back").onclick = () => ir("menu");
@@ -484,6 +497,7 @@ function vTemas(){
   $("#espaciado").onchange = e => { prefs.espaciado = e.target.checked; guardarPrefs(); vTemas(); };
   $("#go").onclick = () => { iniciarSesion(); ir("tarjeta"); };
   $("#volc").onclick = () => { ui.volcado = ""; ui.rev = null; ir("volcado"); };
+  if ($("#exBtn")) $("#exBtn").onclick = () => { ui.exTab = "examen"; ui.exCaso = 0; ir("examen"); };
   $("#mapaBtn").onclick = () => { ui.mapa = { tema:null, card:null, vista: window.innerWidth < 640 ? "esquema" : "mapa" }; ir("mapa"); };
 }
 
@@ -791,6 +805,65 @@ function vMapa(){
 
 /* ---------- estadísticas ---------- */
 const NOMBRE_METODO = Object.assign({}, METODOS, { volcado: "Volcado de memoria" });
+/* ---------- examen y ejercicios de cada asignatura ---------- */
+function vExamen(){
+  const a = asigById[ui.asig], d = EXA[ui.asig];
+  if (!d){ ir("temas"); return; }
+  const tab = ui.exTab || "examen", lista = items => `<ul class="exl">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  let cuerpo = "";
+  if (tab === "examen"){
+    cuerpo = `<p class="sub">${esc(d.resumen)}</p>
+      <h3>Cómo es el examen (común al máster)</h3>${lista(EXC.formato)}
+      <h3>Cómo responder cada caso</h3><ol class="exl">${EXC.plantilla.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+      <h3>Consejos para esta asignatura</h3>${lista(d.consejos)}`;
+  } else if (tab === "casos"){
+    const ci = Math.min(ui.exCaso || 0, d.casos.length - 1), c = d.casos[ci];
+    const total = c.apartados.reduce((t, ap) => t + (ap.pts || 0), 0);
+    cuerpo = `<p class="sub">Practica como en el examen: escribe tu respuesta (máx. 2 caras) y luego abre la guía y marca las ideas que has incluido. Se guarda en este dispositivo.</p>
+      <div class="topbar">${d.casos.map((x, i) => `<button class="btn small ${i === ci ? "primary" : ""}" data-caso="${i}">${esc(x.titulo.split(" · ")[0])}</button>`).join("")}</div>
+      <div class="excaso"><h3>${esc(c.titulo)}</h3><p>${esc(c.enunciado)}</p>
+      ${total ? `<p class="sub">Suman ${total} puntos.</p>` : `<p class="sub">El modelo no muestra los puntos de cada apartado: reparte las dos caras a partes iguales.</p>`}</div>
+      ${c.apartados.map((ap, ai) => {
+        const k = `${ui.asig}|${ci}|${ap.n}`, st = exData[k] || { txt:"", ok:[] };
+        return `<div class="exap" data-k="${esc(k)}">
+          <div class="exh"><b>${esc(ap.n)}.</b> ${esc(ap.t)} ${ap.pts ? `<span class="pill on">${ap.pts} pt</span>` : ""}</div>
+          <textarea class="extxt" rows="5" placeholder="Escribe aquí tu respuesta…">${esc(st.txt || "")}</textarea>
+          <details class="info"><summary>Guía de respuesta · <span class="cnt">${(st.ok || []).length}/${ap.g.length}</span> ideas marcadas</summary>
+            ${ap.g.map((g, gi) => `<label class="exck"><input type="checkbox" data-gi="${gi}" ${(st.ok || []).includes(gi) ? "checked" : ""}> <span>${esc(g)}</span></label>`).join("")}
+          </details></div>`;
+      }).join("")}
+      <div class="topbar"><button class="btn small" id="exBorrar">Borrar mis respuestas de este caso</button></div>`;
+  } else {
+    cuerpo = `<p class="sub">Lo que piden tus actividades y sus criterios. Te sirve para saber qué contenidos y competencias tienes que dominar. Las rúbricas completas están en el aula virtual.</p>
+      ${d.trabajos.map(t => `<div class="excaso"><h3>${esc(t.nombre)}</h3><p class="sub" style="margin-bottom:8px">${esc(t.formato)}</p>
+        <b>Qué se pide</b>${lista(t.pide)}<b>Competencias y contenidos que trabaja</b>${lista(t.competencias)}</div>`).join("")}`;
+  }
+  app.innerHTML = `${banner()}
+    <div class="topbar"><button class="btn" id="back">← ${esc(a.nombre)}</button></div>
+    <h2>${a.emoji} Examen y ejercicios</h2>
+    <div class="topbar">
+      ${[["examen","El examen"],["casos","Practicar casos"],["trabajos","Mis trabajos"]].map(([k, n]) => `<button class="btn small ${tab === k ? "primary" : ""}" data-tab="${k}">${n}</button>`).join("")}
+    </div>${cuerpo}`;
+  $("#back").onclick = () => ir("temas");
+  app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { ui.exTab = b.dataset.tab; vExamen(); window.scrollTo(0, 0); });
+  app.querySelectorAll("[data-caso]").forEach(b => b.onclick = () => { ui.exCaso = +b.dataset.caso; vExamen(); window.scrollTo(0, 0); });
+  app.querySelectorAll(".exap").forEach(el => {
+    const k = el.dataset.k, get = () => exData[k] || (exData[k] = { txt:"", ok:[] });
+    el.querySelector(".extxt").oninput = e => { get().txt = e.target.value; save(K_EXAM, exData); };
+    el.querySelectorAll("input[type=checkbox]").forEach(cb => cb.onchange = () => {
+      const s = get(), gi = +cb.dataset.gi;
+      s.ok = cb.checked ? [...new Set([...(s.ok || []), gi])] : (s.ok || []).filter(x => x !== gi);
+      save(K_EXAM, exData); el.querySelector(".cnt").textContent = s.ok.length + "/" + el.querySelectorAll("input[type=checkbox]").length;
+    });
+  });
+  if ($("#exBorrar")) $("#exBorrar").onclick = () => {
+    if (!confirm("¿Borrar lo que has escrito y marcado en este caso?")) return;
+    const ci = Math.min(ui.exCaso || 0, d.casos.length - 1);
+    Object.keys(exData).filter(k => k.startsWith(`${ui.asig}|${ci}|`)).forEach(k => delete exData[k]);
+    save(K_EXAM, exData); vExamen();
+  };
+}
+
 function vStats(){
   const f = ui.filtroStats;
   let filas = CARDS.filter(c => f === "todas" || c.asig === f);
