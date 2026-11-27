@@ -25,7 +25,8 @@
   body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:manipulation;-webkit-text-size-adjust:100%}
   @media (max-width:520px){ .app{padding:14px 12px 30px} .grid{grid-template-columns:1fr} .chip{min-width:100%;max-width:100%} .mark{width:76px;height:76px} .answer{gap:34px} }
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);}
-  button{font:inherit;color:inherit;cursor:pointer}
+  button,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
   .app{max-width:980px;margin:0 auto;padding:20px 16px 40px;min-height:100%}
   h1{font-size:1.5rem;margin:.2em 0 .1em} h2{font-size:1.2rem;margin:.2em 0}
   .sub{color:var(--muted);margin:0 0 18px}
@@ -58,6 +59,16 @@
   .chip.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--panel))}
   .chip.on b::before{content:"✓ "}
   .chip.empty{opacity:.45;cursor:not-allowed}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:0 0 16px}
+  .opt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .opt label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+  .opt select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+  .opt .chk{display:flex;gap:8px;align-items:center;font-size:.92rem;color:var(--txt);margin:0}
+  .opt .chk input{width:18px;height:18px;accent-color:var(--accent)}
+  details.info{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 16px;font-size:.9rem}
+  details.info summary{cursor:pointer;font-weight:600}
+  details.info ul{margin:.6em 0 0;padding-left:1.2em;color:var(--muted)}
+  details.info li{margin:.25em 0}
 
   /* tarjeta */
   .stage{display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -83,9 +94,35 @@
   .mark.ok{color:var(--ok);border-color:var(--ok)} .mark.ok:hover{background:var(--ok);color:#fff}
   .answer.hidden{visibility:hidden}
   .session{color:var(--muted);font-size:.9rem}
+  .metodo{font-size:.82rem;color:var(--muted);text-align:center;max-width:640px}
+  .metodo b{color:var(--txt)}
+
+  /* paneles de otros métodos */
+  .work{width:min(640px,100%);background:var(--panel);border:1px solid var(--line);border-top:10px solid var(--c);border-radius:22px;box-shadow:var(--shadow);padding:20px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+  .work .pic{height:auto;min-height:90px;max-height:150px}
+  .work .pic .emo{font-size:4.5rem}
+  .slots{display:flex;flex-direction:column;gap:8px;width:100%}
+  .slot{border:2px dashed var(--line);border-radius:12px;padding:10px 12px;text-align:left;background:transparent;width:100%}
+  .slot .ini{font-weight:700;letter-spacing:.08em;color:var(--accent)}
+  .slot.rev{border-style:solid;border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--panel))}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;width:100%}
+  .col{border:2px dashed var(--line);border-radius:12px;padding:10px;text-align:left;background:transparent}
+  .col b{display:block;margin-bottom:6px;color:var(--accent)}
+  .col.rev{border-style:solid;border-color:var(--c)}
+  .opciones{display:grid;gap:8px;width:100%}
+  .opcion{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel);text-align:left}
+  .opcion:hover{border-color:var(--accent)}
+  .opcion.bien{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--panel))}
+  .opcion.mal{border-color:var(--ko);background:color-mix(in srgb,var(--ko) 18%,var(--panel))}
+  textarea{width:100%;min-height:110px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);resize:vertical}
+  .compara{width:100%;text-align:left;background:color-mix(in srgb,var(--c) 10%,var(--panel));border:1px solid var(--c);border-radius:12px;padding:12px}
+  .compara small{color:var(--muted);display:block;margin-bottom:4px}
+  .checks{width:100%;text-align:left;display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}
+  .checks label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+  .checks input{margin-top:3px;width:18px;height:18px;accent-color:var(--ok)}
 
   /* estadísticas */
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:auto}
   table{width:100%;border-collapse:collapse}
   th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:.92rem;vertical-align:middle}
   th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);cursor:pointer;user-select:none}
@@ -97,6 +134,26 @@
   .pill{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:5px 12px;font-size:.85rem}
   .pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .empty{color:var(--muted);text-align:center;padding:40px 10px}
+  .note{color:var(--muted);font-size:.85rem;margin:6px 0 16px}
+
+  /* mapa conceptual */
+  .mapa{width:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .mapa svg{display:block;min-width:820px;width:100%;height:auto}
+  .mapa text{font-family:inherit;fill:var(--txt);pointer-events:none}
+  .mapa .nd{cursor:pointer}
+  .mapa .nd:hover rect,.mapa .nd:hover circle{stroke-width:4}
+  .mapa .nd.sel rect{stroke:var(--accent);stroke-width:4}
+  .leyenda{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:.8rem;color:var(--muted);margin:8px 0 12px}
+  .leyenda i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+  .detalle{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-left:8px solid var(--c);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+  .detalle h3{margin:0 0 6px;font-size:1.1rem}
+  .detalle .meta{color:var(--muted);font-size:.82rem;margin-bottom:8px}
+  .esq details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:8px 12px}
+  .esq summary{cursor:pointer;font-weight:600}
+  .esq details details{border:none;border-left:3px solid var(--line);border-radius:0;margin:4px 0 4px 6px;padding:2px 8px;background:transparent}
+  .esq details details summary{font-weight:500}
+  .esq .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
+  .esq .r{color:var(--muted);font-size:.9rem;margin:4px 0 6px 17px}
 </style>
 </head>
 <body>
@@ -107,18 +164,26 @@
 (() => {
 "use strict";
 /* ---------- almacenamiento ---------- */
-const K_STATS = "tarjetas_stats_v1", K_PREFS = "tarjetas_prefs_v1", K_IMG = "tarjetas_img_v1";
+const K_STATS = "tarjetas_stats_v1", K_PREFS = "tarjetas_prefs_v1", K_IMG = "tarjetas_img_v1", K_RET = "tarjetas_ret_v1";
 let storageOK = true;
 const mem = {};
 function load(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ storageOK=false; return mem[k] ?? def; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ storageOK=false; mem[k]=v; } }
 
-let stats = load(K_STATS, {});            // id -> {a: aciertos, i: intentos}
-let prefs = load(K_PREFS, { soloErrores:false, temas:{} });
+let stats = load(K_STATS, {});            // id -> {a, i, box, due, last, lm}
+let prefs = Object.assign({ soloErrores:false, temas:{}, metodo:"auto", espaciado:false, orden:"mezcla", vista:"temas" }, load(K_PREFS, {}));
 let imgCache = load(K_IMG, {});
+let ret = load(K_RET, {});                // método -> {a,i}: repasos hechos 12 h o más después
 
 const ASIG = window.ASIGNATURAS, CARDS = window.TARJETAS, TEMAS = window.TEMAS || {};
 const asigById = Object.fromEntries(ASIG.map(a => [a.id, a]));
+const DIA = 864e5, INTERV = [0, 1, 2, 4, 8, 16];      // Leitner: caja 1 = 1 día ... caja 5 = 16 días
+
+/* ---------- utilidades ---------- */
+const $ = (s, el=document) => el.querySelector(s);
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function barajar(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 /* ---------- datos derivados ---------- */
 function temasDe(c){
@@ -130,33 +195,128 @@ CARDS.forEach(c => c._temas = temasDe(c));
 const S = id => stats[id] || { a:0, i:0 };
 const pct = id => { const s = S(id); return s.i ? s.a / s.i : null; };
 const esError = id => { const p = pct(id); return p !== null && p < 0.20; };
+const tocaHoy = id => { const s = stats[id]; return !s || !s.i || (s.due || 0) <= Date.now(); };
 const cardsDe = asig => CARDS.filter(c => c.asig === asig);
-const $ = (s, el=document) => el.querySelector(s);
-const esc = t => String(t).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+/* ---------- tipos de contenido y método que mejor encaja ---------- */
+function splitTop(str){                       // separa por coma o «;» fuera de paréntesis; la última por « y »
+  const out = []; let depth = 0, cur = "";
+  for (const ch of str){
+    if (ch === "(" || ch === "«") depth++; else if (ch === ")" || ch === "»") depth = Math.max(0, depth - 1);
+    if (depth === 0 && (ch === "," || ch === ";")){ out.push(cur); cur = ""; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  const last = out[out.length - 1], k = last.indexOf(" y ");
+  if (out.length >= 2 && k > 0){ out[out.length - 1] = last.slice(0, k); out.push(last.slice(k + 3)); }
+  return out.map(t => t.replace(/^\s*(y|o)\s+/i, "").replace(/[.\s]+$/, "").trim()).filter(Boolean);
+}
+const PALABRAS_LISTA = /\b(fases?|pasos?|proceso|tipos?|niveles?|etapas?|componentes?|funciones?|principios?|dimensiones?|elementos?|categor[ií]as?|modelos?|estrategias?|bloques?|pilares?|competencias?|objetivos?|claves?|caracter[ií]sticas?|[aá]mbitos?|momentos?|cualidades?|ejes?|rasgos?|habilidades?|condiciones?|criterios?|tres|cuatro|cinco|seis|siete|ocho|doce)\b/i;
+const NO_ITEM = /^(el|la|los|las|un|una|unos|unas|se|es|son|no|con|para|por|que|lo|al|del|de|en|sin|sobre|también|sino|aunque)\b/i;
+function itemsLimpios(it){
+  return it.length >= 3 && it.length <= 8 && it.every(x => x.length <= 70 && !NO_ITEM.test(x) && !/[?¿]/.test(x)) && it.reduce((t, x) => t + x.length, 0) / it.length <= 42;
+}
+function itemsDe(c){
+  if (c._items) return c._items;
+  let best = [];
+  const num = c.respuesta.split(/(?=\b[1-9]\s+[A-ZÁÉÍÓÚ])/).map(s => s.trim()).filter(Boolean).filter(s => /^[1-9]\s/.test(s));
+  if (num.length >= 3) best = num.map(s => s.replace(/^[1-9]\s+/, "").replace(/[.\s]+$/, ""));
+  else {
+    for (const sn of c.respuesta.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚ¿¡«])/)){
+      const conDosPuntos = sn.includes(":");
+      if (!conDosPuntos && !PALABRAS_LISTA.test(c.concepto)) continue;      // una frase con comas no es una lista
+      const it = splitTop(conDosPuntos ? sn.slice(sn.indexOf(":") + 1) : sn);
+      if (itemsLimpios(it)){ best = it; break; }
+    }
+  }
+  return (c._items = best);
+}
+function paresDe(c){
+  if (c._pares) return c._pares;
+  const txt = c.respuesta, re = /(?:^|\.\s+)([A-ZÁÉÍÓÚ][^:.]{1,38}):\s*/g, idx = []; let m;
+  while ((m = re.exec(txt))) idx.push({ label: m[1].trim(), start: m.index + m[0].length, mstart: m.index });
+  const out = idx.map((p, i) => ({ label: p.label, texto: txt.slice(p.start, i + 1 < idx.length ? idx[i + 1].mstart : txt.length).replace(/^\.\s*/, "").trim() }));
+  return (c._pares = (out.length >= 2 && out.every(p => p.texto.length > 3)) ? out : []);
+}
+function esAutor(c){
+  if (/\([^)]*\b[A-ZÁÉÍÓÚ][a-záéíóúñ]{3,}[^)]*\)\s*$/.test(c.concepto)) return true;
+  if (/^(Efecto|Teor[ií]a|Modelo|M[eé]todo|Principio|Aprendizaje|Educaci[oó]n|Cultura|Centro|Arte|Plan|Zona|Estatus|Fases?|Tipos?|Materias?|Qu[eé]|C[oó]mo|Cuatro|Tres)\b/.test(c.concepto)) return false;
+  return /^[A-ZÁÉÍÓÚ][a-záéíóúñ'.-]+(?:\s(?:de|del|la|von|van)?\s?[A-ZÁÉÍÓÚ][a-záéíóúñ'.-]+){1,2}$/.test(c.concepto);
+}
+function tipoDe(c){
+  if (c._tipo) return c._tipo;
+  let t = c.tipo;
+  if (!t){
+    if (/^\s*examen/i.test(c.tema)) t = "aplicacion";
+    else if (paresDe(c).length >= 2) t = "comparacion";
+    else if (itemsDe(c).length >= 3) t = "lista";
+    else if (esAutor(c)) t = "autor";
+    else t = "definicion";
+  }
+  return (c._tipo = t);
+}
+const METODOS = {
+  auto: "Automático (el que mejor encaja con el contenido)",
+  recuerdo: "Recuerdo activo (voltear tarjeta)",
+  cloze: "Lista con huecos e iniciales",
+  contraste: "Contraste (comparar partes)",
+  asociar: "Asociar (elegir entre opciones)",
+  explicar: "Explicar con tus palabras"
+};
+const MEJOR = { definicion:"recuerdo", lista:"cloze", comparacion:"contraste", autor:"asociar", aplicacion:"explicar" };
+const MOTIVO = {
+  definicion: "es un concepto o definición → recuerdo activo",
+  lista: "es una enumeración o secuencia → lista con huecos e iniciales",
+  comparacion: "compara varias partes → contraste",
+  autor: "es un autor o una teoría → asociar con opciones",
+  aplicacion: "es de examen o aplicación → explicar con tus palabras"
+};
+function metodoPara(c){
+  const auto = prefs.metodo === "auto";
+  const m = auto ? MEJOR[tipoDe(c)] : prefs.metodo;
+  ui.nota = "";
+  if (m === "cloze" && itemsDe(c).length < 3){ ui.nota = auto ? "" : "Esta tarjeta no es una lista: recuerdo activo."; return "recuerdo"; }
+  if (m === "contraste" && paresDe(c).length < 2){ ui.nota = auto ? "" : "Esta tarjeta no compara partes: recuerdo activo."; return "recuerdo"; }
+  return m;
+}
 
 /* ---------- estado de la interfaz ---------- */
-const ui = { pantalla:"menu", asig:null, temasSel:[], actual:null, volteada:false, ultimo:null, sesion:{ok:0,ko:0}, filtroStats:"todas", orden:{col:"pct", asc:true} };
+const ui = { pantalla:"menu", asig:null, temasSel:[], cola:[], vueltaTotal:0, deCola:false, actual:null, volteada:false, ultimo:null,
+             mapa:{ tema:null, card:null, vista:"mapa" }, sesion:{ok:0,ko:0}, filtroStats:"todas", orden:{col:"pct", asc:true}, metodoActual:"recuerdo", nota:"", rev:[], op:null, volcado:"" };
 const app = $("#app");
 const banner = () => storageOK ? "" : `<div class="banner">⚠️ Este navegador no deja guardar datos: tu progreso se perderá al cerrar. Usa «Exportar progreso» en Estadísticas.</div>`;
-
 function ir(p){ ui.pantalla = p; render(); window.scrollTo(0,0); }
+function guardarPrefs(){ save(K_PREFS, prefs); }
 
-/* ---------- selección ponderada ---------- */
+/* ---------- selección de tarjetas ---------- */
 function peso(c){
   const s = S(c.id);
-  if (!s.i) return 3;                       // sin ver: prioridad media-alta
+  if (!s.i) return 3;
   const p = s.a / s.i;
-  return 0.5 + 5 * Math.pow(1 - p, 2);      // fallar mucho => hasta 5,5 ; acertar siempre => 0,5
+  return 0.5 + 5 * Math.pow(1 - p, 2);
 }
 function elegibles(){
   let lista = cardsDe(ui.asig).filter(c => c._temas.some(t => ui.temasSel.includes(t)));
   if (prefs.soloErrores) lista = lista.filter(c => esError(c.id));
+  if (prefs.espaciado) lista = lista.filter(c => tocaHoy(c.id));
   return lista;
 }
+function iniciarSesion(lista){
+  ui.sesion = {ok:0, ko:0}; ui.ultimo = null;
+  lista = lista || elegibles();
+  if (prefs.orden === "bloques" && !lista._fijo){
+    const n = c => { const t = c._temas[0]; return t === "E" ? 99 : +t; };
+    ui.cola = lista.slice().sort((a, b) => n(a) - n(b) || a.id.localeCompare(b.id, "es", {numeric:true}));
+  } else ui.cola = lista._fijo ? lista.slice() : barajar(lista);
+  ui.vueltaTotal = ui.cola.length; ui.deCola = false;
+  ui.actual = siguiente(); ui.volteada = false; ui.rev = []; ui.op = null;
+}
 function siguiente(){
+  if (ui.cola && ui.cola.length){ ui.deCola = true; return ui.cola.shift(); }
+  ui.deCola = false;
   const lista = elegibles();
   if (!lista.length) return null;
-  let pool = lista.length > 1 ? lista.filter(c => c.id !== ui.ultimo) : lista;
+  const pool = lista.length > 1 ? lista.filter(c => c.id !== ui.ultimo) : lista;
   const total = pool.reduce((t,c) => t + peso(c), 0);
   let r = Math.random() * total;
   for (const c of pool){ r -= peso(c); if (r <= 0) return c; }
@@ -196,15 +356,16 @@ function pintarImagen(c){
 /* ---------- pantallas ---------- */
 function render(){
   document.title = "Tarjetas de estudio · Máster UNIR";
-  ({ menu:vMenu, temas:vTemas, tarjeta:vTarjeta, stats:vStats }[ui.pantalla])();
+  ({ menu:vMenu, temas:vTemas, tarjeta:vTarjeta, stats:vStats, volcado:vVolcado, mapa:vMapa }[ui.pantalla])();
 }
 
 function vMenu(){
   const hayErrores = CARDS.some(c => esError(c.id));
+  const hoy = CARDS.filter(c => stats[c.id] && stats[c.id].i && tocaHoy(c.id)).length;
   app.innerHTML = `
     ${banner()}
     <h1>📚 Tarjetas de estudio</h1>
-    <p class="sub">Elige una asignatura. Las tarjetas que más fallas salen más a menudo.</p>
+    <p class="sub">Elige una asignatura. Las tarjetas que más fallas salen más a menudo. ${hoy ? `<b>${hoy}</b> tarjetas te tocan repasar hoy (repaso espaciado).` : ""}</p>
     <div class="topbar">
       <label class="switch" title="Solo tarjetas con menos del 20 % de aciertos">
         <input type="checkbox" id="soloErr" ${prefs.soloErrores ? "checked":""}>
@@ -225,7 +386,7 @@ function vMenu(){
           <div class="meta" style="margin-top:4px">Dominio medio: ${media} %</div></button>`;
       }).join("")}
     </div>`;
-  $("#soloErr").onchange = e => { prefs.soloErrores = e.target.checked; save(K_PREFS, prefs); vMenu(); };
+  $("#soloErr").onchange = e => { prefs.soloErrores = e.target.checked; guardarPrefs(); vMenu(); };
   $("#btnStats").onclick = () => ir("stats");
   app.querySelectorAll(".asig").forEach(b => b.onclick = () => { ui.asig = b.dataset.a; ui.temasSel = (prefs.temas[ui.asig] || []).slice(); ir("temas"); });
 }
@@ -235,9 +396,24 @@ function listaTemas(asig){
   const n = nums.filter(t => t !== "E").sort((a,b) => a - b);
   return nums.includes("E") ? [...n, "E"] : n;
 }
+function gruposDe(asig){
+  const hay = listaTemas(asig);
+  const out = ((window.GRUPOS && window.GRUPOS[asig]) || []).map(g => Object.assign({}, g, { temas: g.temas.filter(t => hay.includes(t)) })).filter(g => g.temas.length);
+  if (hay.includes("E")) out.push({ id: "ex", nombre: "Examen", desc: "Consejos, preguntas y casos de examen", temas: ["E"] });
+  return out;
+}
+function chipsGrupos(asig, cuenta){
+  return gruposDe(asig).map(g => {
+    const ts = g.temas.filter(t => cuenta(t) > 0), n = ts.reduce((s, t) => s + cuenta(t), 0);
+    const on = ts.length > 0 && ts.every(t => ui.temasSel.includes(t));
+    const lista = g.temas.map(t => t === "E" ? "Examen" : t).join(", ");
+    return `<button class="chip ${on ? "on":""} ${n ? "" : "empty"}" data-g="${g.id}" ${n ? "" : "disabled"}>
+      <b>${esc(g.nombre)}</b><span>${esc(g.desc)}</span><span>${g.temas[0] === "E" ? "" : "Temas " + lista + " · "}${n} tarjeta${n === 1 ? "" : "s"}</span></button>`;
+  }).join("");
+}
 function vTemas(){
   const a = asigById[ui.asig], temas = listaTemas(ui.asig);
-  const cuenta = t => cardsDe(ui.asig).filter(c => c._temas.includes(t) && (!prefs.soloErrores || esError(c.id))).length;
+  const cuenta = t => cardsDe(ui.asig).filter(c => c._temas.includes(t) && (!prefs.soloErrores || esError(c.id)) && (!prefs.espaciado || tocaHoy(c.id))).length;
   const total = elegibles().length;
   app.innerHTML = `
     ${banner()}
@@ -245,12 +421,35 @@ function vTemas(){
       ${prefs.soloErrores ? `<span class="pill on">Solo errores (&lt; 20 %)</span>` : ""}</div>
     <h2>${a.emoji} ${esc(a.nombre)}</h2>
     <p class="sub">Marca los temas que quieres estudiar: solo saldrán tarjetas de los temas seleccionados.</p>
+
+    <div class="opts">
+      <div class="opt"><label for="metodo">Método de estudio</label>
+        <select id="metodo">${Object.entries(METODOS).map(([k,v]) => `<option value="${k}" ${prefs.metodo === k ? "selected":""}>${esc(v)}</option>`).join("")}</select></div>
+      <div class="opt"><label for="orden">Orden de las tarjetas</label>
+        <select id="orden"><option value="mezcla" ${prefs.orden==="mezcla"?"selected":""}>Mezclado (entrelazado)</option><option value="bloques" ${prefs.orden==="bloques"?"selected":""}>Por temas (en bloques)</option></select></div>
+      <div class="opt"><label>Repaso espaciado</label>
+        <label class="chk"><input type="checkbox" id="espaciado" ${prefs.espaciado ? "checked":""}> Solo las que me tocan hoy (cajas de Leitner)</label></div>
+    </div>
+    <details class="info"><summary>ℹ️ Qué hace cada método y por qué</summary><ul>
+      <li><b>Recuerdo activo</b>: intentar recordar antes de ver la respuesta. Es de las técnicas con mayor evidencia (práctica de recuperación).</li>
+      <li><b>Repaso espaciado</b>: repetir con intervalos crecientes (1, 2, 4, 8 y 16 días) frente a empollar de golpe. También de las de mayor evidencia.</li>
+      <li><b>Mezclado (entrelazado)</b>: alternar temas en vez de estudiarlos en bloque; evidencia moderada.</li>
+      <li><b>Explicar con tus palabras</b>: interrogación elaborativa y autoexplicación (el «¿por qué?»); evidencia moderada. Va bien para casos y aplicación.</li>
+      <li><b>Lista con huecos</b>: para enumeraciones y fases, con la inicial de cada elemento como pista (mnemotecnia).</li>
+      <li><b>Contraste</b>: para conceptos que se distinguen entre sí (A frente a B).</li>
+      <li><b>Asociar</b>: elegir entre opciones; útil al empezar con autores y teorías, aunque reconocer es más fácil que recordar.</li>
+      <li><b>Volcado de memoria</b>: escribir todo lo que recuerdas de los temas y luego comprobar qué te falta.</li>
+      <li>Releer y resumir son las que menos funcionan: aquí no se usan. En <b>Estadísticas</b> verás cuál te da mejores resultados.</li>
+    </ul></details>
+
     <div class="topbar">
-      <button class="btn small" id="todos">Seleccionar todos</button>
+      <button class="btn small ${prefs.vista === "contenidos" ? "" : "primary"}" id="vTemasBtn">Por temas</button>
+      <button class="btn small ${prefs.vista === "contenidos" ? "primary" : ""}" id="vContBtn">Por contenidos</button>
+      <button class="btn small" id="todos">
       <button class="btn small" id="ninguno">Quitar todos</button>
     </div>
     <div class="chips" style="--c:${a.color}">
-      ${temas.map(t => {
+      ${prefs.vista === "contenidos" ? chipsGrupos(ui.asig, cuenta) : temas.map(t => {
         const n = cuenta(t), on = ui.temasSel.includes(t);
         const nombre = t === "E" ? "Examen" : "Tema " + t;
         const desc = t === "E" ? "Consejos, preguntas y casos de examen" : (TEMAS[ui.asig] && TEMAS[ui.asig][t]) || "";
@@ -258,18 +457,47 @@ function vTemas(){
           <b>${nombre}</b><span>${esc(desc)}</span><span>${n} tarjeta${n === 1 ? "" : "s"}</span></button>`;
       }).join("")}
     </div>
-    <button class="btn primary" id="go" ${total ? "" : "disabled"}>Empezar · ${total} tarjeta${total === 1 ? "" : "s"}</button>
-    ${(!total && ui.temasSel.length) ? `<p class="sub">No hay tarjetas que cumplan el filtro${prefs.soloErrores ? " de errores" : ""} en esos temas.</p>` : ""}`;
+    <div class="topbar">
+      <button class="btn primary" id="go" ${total ? "" : "disabled"}>Empezar · ${total} tarjeta${total === 1 ? "" : "s"}</button>
+      <button class="btn" id="volc" ${ui.temasSel.length ? "" : "disabled"} title="Escribe todo lo que recuerdas y comprueba qué te falta">🧠 Volcado de memoria</button>
+      <button class="btn" id="mapaBtn" title="Árbol de la asignatura: temas y conceptos">🌳 Mapa conceptual</button>
+    </div>
+    ${(!total && ui.temasSel.length) ? `<p class="sub">No hay tarjetas que cumplan los filtros activos en esos temas.</p>` : ""}`;
   $("#back").onclick = () => ir("menu");
-  const guardar = () => { prefs.temas[ui.asig] = ui.temasSel.slice(); save(K_PREFS, prefs); vTemas(); };
+  const guardar = () => { prefs.temas[ui.asig] = ui.temasSel.slice(); guardarPrefs(); vTemas(); };
+  $("#vTemasBtn").onclick = () => { prefs.vista = "temas"; guardarPrefs(); vTemas(); };
+  $("#vContBtn").onclick = () => { prefs.vista = "contenidos"; guardarPrefs(); vTemas(); };
   app.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    if (b.dataset.g){                                   // grupo de contenido: marca o desmarca todos sus temas
+      const g = gruposDe(ui.asig).find(x => x.id === b.dataset.g), ts = g.temas.filter(t => cuenta(t) > 0);
+      const todos = ts.length && ts.every(t => ui.temasSel.includes(t));
+      ui.temasSel = todos ? ui.temasSel.filter(t => !ts.includes(t)) : [...new Set([...ui.temasSel, ...ts])];
+      guardar(); return;
+    }
     const t = b.dataset.t; ui.temasSel = ui.temasSel.includes(t) ? ui.temasSel.filter(x => x !== t) : [...ui.temasSel, t]; guardar();
   });
   $("#todos").onclick = () => { ui.temasSel = temas.filter(t => cuenta(t)); guardar(); };
   $("#ninguno").onclick = () => { ui.temasSel = []; guardar(); };
-  $("#go").onclick = () => { ui.sesion = {ok:0, ko:0}; ui.ultimo = null; ui.actual = siguiente(); ui.volteada = false; ir("tarjeta"); };
+  $("#metodo").onchange = e => { prefs.metodo = e.target.value; guardarPrefs(); };
+  $("#orden").onchange = e => { prefs.orden = e.target.value; guardarPrefs(); };
+  $("#espaciado").onchange = e => { prefs.espaciado = e.target.checked; guardarPrefs(); vTemas(); };
+  $("#go").onclick = () => { iniciarSesion(); ir("tarjeta"); };
+  $("#volc").onclick = () => { ui.volcado = ""; ui.rev = null; ir("volcado"); };
+  $("#mapaBtn").onclick = () => { ui.mapa = { tema:null, card:null, vista: window.innerWidth < 640 ? "esquema" : "mapa" }; ir("mapa"); };
 }
 
+/* ---------- pantalla de tarjeta: un método distinto según el contenido ---------- */
+function cabecera(c, a){
+  const tema = c._temas[0] === "E" ? "Examen" : c.tema;
+  const t = tipoDe(c);
+  return { tema, pic: `<div class="pic"><span class="emo">${c.emoji || "📌"}</span></div>`,
+           chip: `<div class="metodo">Método: <b>${esc(METODOS[ui.metodoActual])}</b>${prefs.metodo === "auto" ? ` · ${esc(MOTIVO[t])}` : ""}${ui.nota ? ` · ${esc(ui.nota)}` : ""}</div>` };
+}
+function botonesRespuesta(visible){
+  return `<div class="answer ${visible ? "" : "hidden"}" id="answer">
+      <button class="mark ko" id="ko" title="Fallé (←)">✕</button>
+      <button class="mark ok" id="ok" title="Acerté (→)">○</button></div>`;
+}
 function vTarjeta(){
   const a = asigById[ui.asig], c = ui.actual;
   if (!c){
@@ -277,31 +505,79 @@ function vTarjeta(){
       <div class="empty">🎉 No hay tarjetas para repasar con este filtro.</div>`;
     $("#back").onclick = () => ir("temas"); return;
   }
-  const tema = c._temas[0] === "E" ? "Examen" : c.tema;
-  const s = S(c.id), p = s.i ? Math.round(100 * s.a / s.i) + " %" : "sin intentar";
-  const pic = `<div class="pic"><span class="emo">${c.emoji || "📌"}</span></div>`;
-  app.innerHTML = `
-    ${banner()}
+  ui.metodoActual = metodoPara(c);
+  const h = cabecera(c, a), m = ui.metodoActual, s = S(c.id), p = s.i ? Math.round(100 * s.a / s.i) + " %" : "sin intentar";
+  const top = `${banner()}
     <div class="topbar"><button class="btn" id="back">← Temas</button><span class="spacer"></span>
-      <span class="session">Esta sesión: ✓ ${ui.sesion.ok} · ✕ ${ui.sesion.ko}</span></div>
-    <div class="stage" style="--c:${a.color}">
-      <div class="scene"><div class="card ${ui.volteada ? "flip":""}" id="card">
-        <div class="face front"><span class="tag">${esc(a.corto)} · ${esc(tema)}</span>
-          ${pic}<div class="concepto">${esc(c.concepto)}</div><div class="hint">Toca la tarjeta para ver la respuesta · tus aciertos: ${p}</div></div>
-        <div class="face back"><span class="tag">${esc(a.corto)} · ${esc(tema)}</span>
+      <span class="session">${ui.deCola ? `Primera vuelta: ${ui.vueltaTotal - ui.cola.length}/${ui.vueltaTotal} · ` : ""}✓ ${ui.sesion.ok} · ✕ ${ui.sesion.ko}</span></div>`;
+  let cuerpo = "";
+
+  if (m === "recuerdo"){
+    cuerpo = `<div class="scene"><div class="card ${ui.volteada ? "flip":""}" id="card">
+        <div class="face front"><span class="tag">${esc(a.corto)} · ${esc(h.tema)}</span>
+          ${h.pic}<div class="concepto">${esc(c.concepto)}</div><div class="hint">Toca la tarjeta para ver la respuesta · tus aciertos: ${p}</div></div>
+        <div class="face back"><span class="tag">${esc(a.corto)} · ${esc(h.tema)}</span>
           <div class="concepto">${esc(c.concepto)}</div><div class="resp">${esc(c.respuesta)}</div>
-          <div class="pic small"><span class="emo">${c.emoji || "📌"}</span></div></div>
-      </div></div>
-      <div class="answer ${ui.volteada ? "" : "hidden"}" id="answer">
-        <button class="mark ko" id="ko" title="Fallé (←)">✕</button>
-        <button class="mark ok" id="ok" title="Acerté (→)">○</button>
-      </div>
-      <div class="hint">Teclado: Espacio = girar · ← o X = fallé · → o O = acerté</div>
-    </div>`;
+          <div class="pic small"><span class="emo">${c.emoji || "📌"}</span></div></div></div></div>
+      ${botonesRespuesta(ui.volteada)}`;
+  }
+  else if (m === "cloze"){
+    const it = itemsDe(c);
+    cuerpo = `<div class="work"><span class="hint">${esc(a.corto)} · ${esc(h.tema)}</span>${h.pic}
+        <div class="concepto">${esc(c.concepto)}</div>
+        <div class="hint">Nombra los ${it.length} elementos. Pista: la inicial de cada uno. Toca para revelarlo.</div>
+        <div class="slots">${it.map((x, i) => `<button class="slot ${ui.rev[i] || ui.volteada ? "rev":""}" data-i="${i}">
+            ${ui.rev[i] || ui.volteada ? esc(x) : `<span class="ini">${esc((x.replace(/^[«"'¿(\d\s.]+/, "")[0] || "?").toUpperCase())} ····</span>`}</button>`).join("")}</div>
+        ${ui.volteada ? `<div class="compara"><small>Respuesta completa</small>${esc(c.respuesta)}</div>` : `<button class="btn" id="comprobar">Comprobar</button>`}
+      </div>${botonesRespuesta(ui.volteada)}`;
+  }
+  else if (m === "contraste"){
+    const pr = paresDe(c);
+    cuerpo = `<div class="work"><span class="hint">${esc(a.corto)} · ${esc(h.tema)}</span>${h.pic}
+        <div class="concepto">${esc(c.concepto)}</div>
+        <div class="hint">Recuerda qué dice de cada parte y compruébalo. Toca una caja para verla.</div>
+        <div class="cols">${pr.map((x, i) => `<button class="col ${ui.rev[i] || ui.volteada ? "rev":""}" data-i="${i}"><b>${esc(x.label)}</b>
+            ${ui.rev[i] || ui.volteada ? esc(x.texto) : "<span class='hint'>¿…?</span>"}</button>`).join("")}</div>
+        ${ui.volteada ? "" : `<button class="btn" id="comprobar">Comprobar todo</button>`}
+      </div>${botonesRespuesta(ui.volteada)}`;
+  }
+  else if (m === "asociar"){
+    if (!ui.op){
+      const mismos = CARDS.filter(x => x.asig === c.asig && x.id !== c.id);
+      const cerca = barajar(mismos.filter(x => x._temas.some(t => c._temas.includes(t))));
+      const resto = barajar(mismos.filter(x => !cerca.includes(x)));
+      ui.op = { opciones: barajar([c, ...[...cerca, ...resto].slice(0, 3)]), elegida: null };
+    }
+    cuerpo = `<div class="work"><span class="hint">${esc(a.corto)} · ${esc(h.tema)}</span>
+        <div class="hint">¿A qué concepto corresponde esto?</div>
+        <div class="resp">${esc(c.respuesta)}</div>
+        <div class="opciones">${ui.op.opciones.map((x, i) => {
+          const sel = ui.op.elegida !== null, cls = !sel ? "" : (x.id === c.id ? "bien" : (i === ui.op.elegida ? "mal" : ""));
+          return `<button class="opcion ${cls}" data-i="${i}" ${sel ? "disabled":""}>${esc(x.concepto)}</button>`; }).join("")}</div>
+        ${ui.op.elegida !== null ? `<button class="btn primary" id="sigue">Siguiente →</button>` : ""}
+      </div>`;
+  }
+  else { // explicar
+    cuerpo = `<div class="work"><span class="hint">${esc(a.corto)} · ${esc(h.tema)}</span>${h.pic}
+        <div class="concepto">${esc(c.concepto)}</div>
+        <div class="hint">Explícalo con tus palabras, como si se lo contaras a alguien. ¿Qué es, por qué y cuándo lo usarías?</div>
+        <textarea id="mio" placeholder="Escribe aquí tu explicación..." ${ui.volteada ? "readonly":""}>${esc(ui.mio || "")}</textarea>
+        ${ui.volteada ? `<div class="compara"><small>Respuesta del temario</small>${esc(c.respuesta)}</div>` : `<button class="btn" id="comprobar">Ver la respuesta y comparar</button>`}
+      </div>${botonesRespuesta(ui.volteada)}`;
+  }
+
+  app.innerHTML = `${top}<div class="stage" style="--c:${a.color}">${cuerpo}${h.chip}
+      <div class="hint">Teclado: Espacio = comprobar · ← o X = fallé · → o O = acerté</div></div>`;
   $("#back").onclick = () => ir("temas");
-  $("#card").onclick = girar;
-  $("#ko").onclick = () => responder(false);
-  $("#ok").onclick = () => responder(true);
+  if ($("#card")) $("#card").onclick = girar;
+  if ($("#ko")) $("#ko").onclick = () => responder(false);
+  if ($("#ok")) $("#ok").onclick = () => responder(true);
+  if ($("#comprobar")) $("#comprobar").onclick = () => { if ($("#mio")) ui.mio = $("#mio").value; revelar(); };
+  app.querySelectorAll(".slot,.col").forEach(b => b.onclick = () => { ui.rev[+b.dataset.i] = true; vTarjeta(); });
+  app.querySelectorAll(".opcion").forEach(b => b.onclick = () => {
+    ui.op.elegida = +b.dataset.i; const ok = ui.op.opciones[ui.op.elegida].id === c.id; ui.volteada = true; registrar(c, ok); vTarjeta();
+  });
+  if ($("#sigue")) $("#sigue").onclick = avanzar;
   pintarImagen(c);
 }
 function girar(){
@@ -309,28 +585,174 @@ function girar(){
   $("#card").classList.toggle("flip", ui.volteada);
   $("#answer").classList.toggle("hidden", !ui.volteada);
 }
-function responder(acierto){
-  const c = ui.actual; if (!c || !ui.volteada) return;
-  const s = stats[c.id] || (stats[c.id] = { a:0, i:0 });
-  s.i++; if (acierto) s.a++;
+function revelar(){ ui.volteada = true; vTarjeta(); }
+
+/* ---------- registro de resultados (con repaso espaciado y medición por método) ---------- */
+function registrar(c, acierto, metodo){
+  const m = metodo || ui.metodoActual, now = Date.now();
+  const s = stats[c.id] || (stats[c.id] = { a:0, i:0, box:1, due:0, last:0, lm:null });
+  if (s.last && now - s.last >= 12 * 3600e3 && s.lm){            // repaso de otro día: mide retención del método anterior
+    const r = ret[s.lm] || (ret[s.lm] = { a:0, i:0 }); r.i++; if (acierto) r.a++; save(K_RET, ret);
+  }
+  s.i++; if (acierto){ s.a++; s.box = Math.min(5, (s.box || 1) + 1); } else s.box = 1;
+  s.due = now + INTERV[s.box] * DIA; s.last = now; s.lm = m;
   save(K_STATS, stats);
   ui.sesion[acierto ? "ok" : "ko"]++;
   ui.ultimo = c.id;
-  ui.actual = siguiente(); ui.volteada = false;
-  vTarjeta();
+}
+function avanzar(){ ui.actual = siguiente(); ui.volteada = false; ui.rev = []; ui.op = null; ui.mio = ""; vTarjeta(); }
+function responder(acierto){
+  const c = ui.actual; if (!c || !ui.volteada) return;
+  registrar(c, acierto); avanzar();
 }
 
+/* ---------- volcado de memoria ---------- */
+const STOP = new Set(["teoria","concepto","tipos","segun","entre","sobre","desde","modelo","como","para","donde","cuando","proceso","elementos","principios"]);
+function palabrasClave(c){
+  return norm(c.concepto.replace(/\([^)]*\)/g, " ")).split(/[^a-z0-9ñ]+/).filter(w => w.length >= 5 && !STOP.has(w)).slice(0, 4);
+}
+function vVolcado(){
+  const a = asigById[ui.asig];
+  const cs = cardsDe(ui.asig).filter(c => c._temas.some(t => ui.temasSel.includes(t)));
+  const nombres = ui.temasSel.map(t => t === "E" ? "Examen" : "Tema " + t).join(", ");
+  const comp = ui.rev !== null && Array.isArray(ui.rev) && ui.rev.length === cs.length && ui.rev.length > 0;
+  app.innerHTML = `${banner()}
+    <div class="topbar"><button class="btn" id="back">← Temas</button><span class="spacer"></span></div>
+    <h2>🧠 Volcado de memoria</h2>
+    <p class="sub">${esc(a.corto)} · ${esc(nombres)}. Escribe todo lo que recuerdes sobre estos temas, sin mirar. Después comprueba qué conceptos te faltaron.</p>
+    <textarea id="vol" style="min-height:200px" placeholder="Escribe todo lo que recuerdes: conceptos, autores, fases, ejemplos..." ${comp ? "readonly":""}>${esc(ui.volcado)}</textarea>
+    ${comp ? `
+      <p class="sub" style="margin-top:14px"><b>${ui.rev.filter(Boolean).length}</b> de ${cs.length} conceptos recordados (${Math.round(100 * ui.rev.filter(Boolean).length / cs.length)} %). Ajusta lo que marcó la app y guarda.</p>
+      <div class="checks">${cs.map((c, i) => `<label><input type="checkbox" data-i="${i}" ${ui.rev[i] ? "checked":""}><span><b>${esc(c.concepto)}</b><br><span class="hint">${esc(c.respuesta.slice(0, 140))}${c.respuesta.length > 140 ? "…" : ""}</span></span></label>`).join("")}</div>
+      <div class="topbar" style="margin-top:14px"><button class="btn primary" id="guardar">Guardar y estudiar lo que me faltó</button></div>`
+    : `<div class="topbar" style="margin-top:12px"><button class="btn primary" id="comprobarV" ${cs.length ? "" : "disabled"}>Comprobar (${cs.length} conceptos)</button></div>`}`;
+  $("#back").onclick = () => ir("temas");
+  if (!comp){
+    $("#comprobarV").onclick = () => {
+      ui.volcado = $("#vol").value; const t = norm(ui.volcado);
+      ui.rev = cs.map(c => { const k = palabrasClave(c); return k.length > 0 && k.filter(w => t.includes(w)).length >= Math.ceil(k.length / 2); });
+      vVolcado();
+    };
+  } else {
+    app.querySelectorAll(".checks input").forEach(b => b.onchange = () => { ui.rev[+b.dataset.i] = b.checked; });
+    $("#guardar").onclick = () => {
+      ui.sesion = {ok:0, ko:0};
+      cs.forEach((c, i) => registrar(c, !!ui.rev[i], "volcado"));
+      const faltan = cs.filter((c, i) => !ui.rev[i]); faltan._fijo = true;
+      ui.rev = null;
+      if (!faltan.length){ ir("temas"); return; }
+      iniciarSesion(faltan); ir("tarjeta");
+    };
+  }
+}
+
+/* ---------- mapa conceptual: asignatura → temas → conceptos ---------- */
+function wrapTxt(t, max, lines){
+  const out = []; let cur = "";
+  for (const w of String(t).split(/\s+/)){
+    if (cur && (cur + " " + w).length > max){ out.push(cur); cur = w; } else cur = cur ? cur + " " + w : w;
+  }
+  if (cur) out.push(cur);
+  if (out.length > lines){ const r = out.slice(0, lines); r[lines - 1] = r[lines - 1].slice(0, max - 1).replace(/[\s,;:.(]+$/, "") + "…"; return r; }
+  return out;
+}
+const tinte = m => m == null ? "color-mix(in srgb,var(--line) 70%,var(--panel))" : `hsl(${Math.round(m * 120)} 60% 45% / .38)`;
+function dominio(cs){ const v = cs.filter(c => S(c.id).i > 0); return v.length ? v.reduce((t, c) => t + pct(c.id), 0) / v.length : null; }
+function vMapa(){
+  const a = asigById[ui.asig], mp = ui.mapa, temas = listaTemas(ui.asig), cs = cardsDe(ui.asig);
+  const nom = t => t === "E" ? "Examen" : "Tema " + t;
+  const tit = t => t === "E" ? "Consejos y casos de examen" : (TEMAS[ui.asig] && TEMAS[ui.asig][t]) || "";
+  const delTema = t => cs.filter(c => c._temas.includes(t));
+  const cx = 500, cy = 500;
+  const lineas = (ls, y0, st) => ls.map((l, i) => `<text x="0" y="${y0 + i * 17}" text-anchor="middle" style="font-size:14px;${st || ""}">${esc(l)}</text>`).join("");
+  let cuerpo = "", panel = "";
+
+  if (mp.vista === "mapa"){
+    let aristas = "", nodos = "", centro = "";
+    if (!mp.tema){
+      const n = temas.length;
+      temas.forEach((t, i) => {
+        const ang = -Math.PI / 2 + 2 * Math.PI * i / n, x = cx + 335 * Math.cos(ang), y = cy + 335 * Math.sin(ang);
+        const cc = delTema(t), tl = wrapTxt(tit(t), 20, 3);
+        aristas += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${a.color}" stroke-width="3" opacity=".5"/>`;
+        nodos += `<g class="nd" data-t="${t}" transform="translate(${x},${y})"><title>${esc(nom(t) + ": " + tit(t))}</title>
+          <rect x="-84" y="-48" width="168" height="96" rx="16" style="fill:${tinte(dominio(cc))}" stroke="${a.color}" stroke-width="2.5"/>
+          <text x="0" y="-27" text-anchor="middle" style="font-size:15px;font-weight:700">${nom(t)}</text>
+          ${lineas(tl, -9)}
+          <text x="0" y="${-9 + tl.length * 17 + 2}" text-anchor="middle" style="font-size:12px;opacity:.7">${cc.length} conceptos</text></g>`;
+      });
+      centro = `<g transform="translate(${cx},${cy})"><circle r="108" fill="${a.color}" opacity=".92"/>
+        <text y="-22" text-anchor="middle" style="font-size:44px;fill:#fff">${a.emoji}</text>
+        ${wrapTxt(a.nombre, 20, 4).map((l, i) => `<text y="${12 + i * 18}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#fff">${esc(l)}</text>`).join("")}</g>`;
+    } else {
+      const t = mp.tema, hojas = delTema(t), n = hojas.length, tl = wrapTxt(tit(t), 26, 3);
+      hojas.forEach((c, i) => {
+        const ang = -Math.PI / 2 + 2 * Math.PI * i / n, R = n > 10 ? (i % 2 ? 410 : 295) : 345;
+        const x = cx + R * Math.cos(ang), y = cy + R * Math.sin(ang), cl = wrapTxt(c.concepto, 24, 3);
+        aristas += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${a.color}" stroke-width="2" opacity=".45"/>`;
+        nodos += `<g class="nd ${mp.card === c.id ? "sel" : ""}" data-c="${c.id}" transform="translate(${x},${y})"><title>${esc(c.concepto)}</title>
+          <rect x="-92" y="-36" width="184" height="72" rx="12" style="fill:${tinte(pct(c.id))}" stroke="${a.color}" stroke-width="2"/>
+          ${lineas(cl, -((cl.length - 1) * 17) / 2 + 5)}</g>`;
+      });
+      centro = `<g transform="translate(${cx},${cy})"><rect x="-118" y="-56" width="236" height="112" rx="20" fill="${a.color}" opacity=".92"/>
+        <text y="-26" text-anchor="middle" style="font-size:17px;font-weight:700;fill:#fff">${nom(t)}</text>
+        ${tl.map((l, i) => `<text y="${-4 + i * 17}" text-anchor="middle" style="font-size:13px;fill:#fff">${esc(l)}</text>`).join("")}</g>`;
+      const c = mp.card && CARDS.find(x => x.id === mp.card);
+      if (c){
+        const s = S(c.id), p = s.i ? Math.round(100 * s.a / s.i) + " % de aciertos (" + s.a + "/" + s.i + ")" : "sin practicar";
+        panel = `<div class="detalle" style="--c:${a.color}"><h3>${c.emoji || ""} ${esc(c.concepto)}</h3>
+          <div class="meta">${esc(c.tema)}${c.sec ? " · apartado " + esc(c.sec) : ""} · ${p}</div><div>${esc(c.respuesta)}</div>
+          <div class="topbar" style="margin-top:10px"><button class="btn small" id="estCard">Estudiar este concepto</button></div></div>`;
+      }
+    }
+    cuerpo = `<div class="mapa"><svg viewBox="0 0 1000 1000" role="img" aria-label="Mapa conceptual de ${esc(a.nombre)}">${aristas}${centro}${nodos}</svg></div>${panel}`;
+  } else {
+    cuerpo = `<div class="esq">${temas.map(t => { const cc = delTema(t);
+      return `<details ${mp.tema === t ? "open" : ""}><summary><span class="dot" style="background:${tinte(dominio(cc))}"></span>${nom(t)} · ${esc(tit(t))} <span class="hint">(${cc.length})</span></summary>
+        ${cc.map(c => `<details><summary><span class="dot" style="background:${tinte(pct(c.id))}"></span>${esc(c.concepto)}</summary><div class="r">${esc(c.respuesta)}</div></details>`).join("")}</details>`; }).join("")}</div>`;
+  }
+
+  app.innerHTML = `${banner()}
+    <div class="topbar"><button class="btn" id="back">← Temas</button>
+      ${mp.vista === "mapa" && mp.tema ? `<button class="btn" id="subir">↑ Mapa de la asignatura</button>` : ""}
+      <span class="spacer"></span>
+      <button class="btn small ${mp.vista === "mapa" ? "primary" : ""}" id="vMap">🌳 Mapa</button>
+      <button class="btn small ${mp.vista === "esquema" ? "primary" : ""}" id="vEsq">☰ Esquema</button>
+      ${mp.vista === "mapa" && mp.tema ? `<button class="btn small primary" id="estTema">Estudiar este tema</button>` : ""}</div>
+    <h2>${a.emoji} ${esc(a.nombre)}</h2>
+    <p class="sub">${mp.vista === "mapa" ? (mp.tema ? "Toca un concepto para ver su significado." : "Toca un tema para ver sus conceptos.") : "Despliega un tema y luego un concepto."}</p>
+    <div class="leyenda"><span><i style="background:${tinte(null)}"></i>sin practicar</span>
+      <span><i style="background:${tinte(0.1)}"></i>lo fallas</span><span><i style="background:${tinte(0.5)}"></i>a medias</span><span><i style="background:${tinte(0.95)}"></i>lo dominas</span></div>
+    ${cuerpo}`;
+  $("#back").onclick = () => ir("temas");
+  $("#vMap").onclick = () => { mp.vista = "mapa"; vMapa(); };
+  $("#vEsq").onclick = () => { mp.vista = "esquema"; vMapa(); };
+  if ($("#subir")) $("#subir").onclick = () => { mp.tema = null; mp.card = null; vMapa(); };
+  if ($("#estTema")) $("#estTema").onclick = () => { ui.temasSel = [mp.tema]; iniciarSesion(); ir("tarjeta"); };
+  if ($("#estCard")) $("#estCard").onclick = () => {
+    const c = CARDS.find(x => x.id === mp.card); ui.temasSel = c._temas.slice(); const l = [c]; l._fijo = true; iniciarSesion(l); ir("tarjeta");
+  };
+  app.querySelectorAll(".nd").forEach(g => g.onclick = () => {
+    if (g.dataset.t){ mp.tema = g.dataset.t; mp.card = null; } else mp.card = g.dataset.c;
+    vMapa();
+  });
+}
+
+/* ---------- estadísticas ---------- */
+const NOMBRE_METODO = Object.assign({}, METODOS, { volcado: "Volcado de memoria" });
 function vStats(){
   const f = ui.filtroStats;
   let filas = CARDS.filter(c => f === "todas" || c.asig === f);
   const val = {
     concepto: c => c.concepto.toLowerCase(), asig: c => asigById[c.asig].corto, intentos: c => S(c.id).i,
-    pct: c => { const p = pct(c.id); return p === null ? 2 : p; }   // sin intentar al final
+    caja: c => (stats[c.id] && stats[c.id].box) || 0,
+    pct: c => { const p = pct(c.id); return p === null ? 2 : p; }
   }[ui.orden.col];
   filas.sort((x,y) => { const a = val(x), b = val(y); return (a < b ? -1 : a > b ? 1 : 0) * (ui.orden.asc ? 1 : -1); });
   const intentadas = filas.filter(c => S(c.id).i > 0);
   const global = intentadas.length ? Math.round(100 * intentadas.reduce((t,c) => t + S(c.id).a, 0) / intentadas.reduce((t,c) => t + S(c.id).i, 0)) : 0;
   const flecha = col => ui.orden.col === col ? (ui.orden.asc ? " ▲" : " ▼") : "";
+  const mets = Object.entries(ret).filter(([,v]) => v.i > 0).sort((a,b) => b[1].a / b[1].i - a[1].a / a[1].i);
   app.innerHTML = `
     ${banner()}
     <div class="topbar"><button class="btn" id="back">← Menú</button><span class="spacer"></span>
@@ -340,28 +762,37 @@ function vStats(){
       <input type="file" id="file" accept="application/json" hidden></div>
     <h2>📊 Estadísticas</h2>
     <p class="sub">${intentadas.length} de ${filas.length} tarjetas practicadas · acierto global ${global} % · en rojo: menos del 20 % (se repasan con «Repasar solo errores»).</p>
+
+    <h2 style="font-size:1.05rem">🔬 ¿Qué método te funciona mejor?</h2>
+    ${mets.length ? `<div class="panel" style="margin-bottom:6px"><table><thead><tr><th>Método</th><th>Repasos</th><th>% acierto al repasar</th></tr></thead><tbody>
+      ${mets.map(([k, v]) => { const p = v.a / v.i; return `<tr><td>${esc(NOMBRE_METODO[k] || k)}</td><td class="num">${v.a} / ${v.i}${v.i < 10 ? ` <span class="hint">(pocos datos)</span>` : ""}</td>
+        <td><div class="pct"><span style="min-width:42px">${Math.round(p * 100)} %</span><div class="bar"><i style="width:${p * 100}%"></i></div></div></td></tr>`; }).join("")}</tbody></table></div>`
+      : `<p class="note">Aún no hay datos. Se cuenta cuando repasas una tarjeta 12 horas o más después de haberla estudiado, y se atribuye al método con el que la estudiaste la vez anterior.</p>`}
+    <p class="note">Orientativo: cuenta solo repasos de otro día, y con menos de 10 por método los datos no son fiables. Si cambias de método a mitad, los grupos no son del todo comparables.</p>
+
     <div class="filters">
       <button class="pill ${f === "todas" ? "on":""}" data-f="todas">Todas</button>
       ${ASIG.map(a => `<button class="pill ${f === a.id ? "on":""}" data-f="${a.id}">${a.emoji} ${esc(a.corto)}</button>`).join("")}
     </div>
     <div class="panel"><table>
       <thead><tr><th data-c="concepto">Concepto${flecha("concepto")}</th><th data-c="asig">Asignatura / tema${flecha("asig")}</th>
-        <th data-c="intentos">Aciertos${flecha("intentos")}</th><th data-c="pct">% aciertos${flecha("pct")}</th></tr></thead>
+        <th data-c="intentos">Aciertos${flecha("intentos")}</th><th data-c="caja">Caja${flecha("caja")}</th><th data-c="pct">% aciertos${flecha("pct")}</th></tr></thead>
       <tbody>${filas.map(c => {
-        const s = S(c.id), p = pct(c.id), bajo = p !== null && p < 0.2;
+        const s = S(c.id), p = pct(c.id), bajo = p !== null && p < 0.2, caja = stats[c.id] && stats[c.id].box;
         return `<tr><td>${c.emoji || ""} ${esc(c.concepto)}</td>
           <td>${esc(asigById[c.asig].corto)} · ${esc(c.tema)}</td>
           <td class="num">${s.a} / ${s.i}</td>
+          <td class="num">${caja ? caja + "/5" : "–"}</td>
           <td><div class="pct">${p === null ? `<span class="hint">sin intentar</span>` :
             `<span class="${bajo ? "low" : ""}" style="min-width:42px">${Math.round(p*100)} %</span><div class="bar"><i style="width:${p*100}%;background:${bajo ? "var(--ko)" : "var(--ok)"}"></i></div>`}</div></td></tr>`;
       }).join("")}</tbody></table></div>`;
   $("#back").onclick = () => ir("menu");
   app.querySelectorAll(".pill").forEach(b => b.onclick = () => { ui.filtroStats = b.dataset.f; vStats(); });
   app.querySelectorAll("th").forEach(th => th.onclick = () => {
-    const col = th.dataset.c; ui.orden = ui.orden.col === col ? { col, asc: !ui.orden.asc } : { col, asc: true }; vStats();
+    const col = th.dataset.c; if (!col) return; ui.orden = ui.orden.col === col ? { col, asc: !ui.orden.asc } : { col, asc: true }; vStats();
   });
   $("#exp").onclick = () => {
-    const blob = new Blob([JSON.stringify({ version:1, stats, prefs }, null, 1)], { type:"application/json" });
+    const blob = new Blob([JSON.stringify({ version:2, stats, prefs, ret }, null, 1)], { type:"application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "progreso-tarjetas.json"; a.click();
   };
   $("#imp").onclick = () => $("#file").click();
@@ -369,13 +800,15 @@ function vStats(){
     const fl = e.target.files[0]; if (!fl) return;
     fl.text().then(t => { try{
       const d = JSON.parse(t); if (!d.stats) throw 0;
-      stats = d.stats; if (d.prefs) prefs = d.prefs; save(K_STATS, stats); save(K_PREFS, prefs); vStats();
+      stats = d.stats; if (d.prefs) prefs = Object.assign(prefs, d.prefs); if (d.ret) ret = d.ret;
+      save(K_STATS, stats); save(K_PREFS, prefs); save(K_RET, ret); vStats();
     }catch(x){ alert("Ese archivo no es un progreso válido."); } });
   };
   $("#reset").onclick = () => {
     const alcance = f === "todas" ? "TODAS las asignaturas" : asigById[f].corto;
     if (!confirm("¿Borrar los aciertos de " + alcance + "? No se puede deshacer.")) return;
     CARDS.filter(c => f === "todas" || c.asig === f).forEach(c => delete stats[c.id]);
+    if (f === "todas"){ ret = {}; save(K_RET, ret); }
     save(K_STATS, stats); vStats();
   };
 }
@@ -383,13 +816,18 @@ function vStats(){
 /* ---------- teclado ---------- */
 document.addEventListener("keydown", e => {
   if (ui.pantalla !== "tarjeta" || !ui.actual) return;
+  if (/^(textarea|input|select)$/i.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
-  if (k === " " || k === "enter" || k === "arrowup" || k === "arrowdown"){ e.preventDefault(); girar(); }
-  else if (ui.volteada && (k === "arrowleft" || k === "x")) responder(false);
-  else if (ui.volteada && (k === "arrowright" || k === "o")) responder(true);
+  if (k === " " || k === "enter" || k === "arrowup" || k === "arrowdown"){
+    e.preventDefault();
+    if (ui.metodoActual === "recuerdo") girar(); else if (!ui.volteada && ui.metodoActual !== "asociar") revelar();
+  }
+  else if (ui.volteada && ui.metodoActual !== "asociar" && (k === "arrowleft" || k === "x")) responder(false);
+  else if (ui.volteada && ui.metodoActual !== "asociar" && (k === "arrowright" || k === "o")) responder(true);
   else if (k === "escape") ir("temas");
 });
 
+window.__tipos = { tipoDe, itemsDe, paresDe };   // para depurar la detección de tipos
 render();
 /* Modo sin conexión (solo funciona servida por http/https, no abriendo el archivo directamente) */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
