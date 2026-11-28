@@ -67,6 +67,11 @@
   .extxt{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
   .exck{display:flex;gap:8px;align-items:flex-start;margin:.5em 0;color:var(--muted);font-size:.92rem}
   .exck input{margin-top:.3em}
+  .exmsg{background:color-mix(in srgb,var(--ok) 16%,var(--panel));border:1px solid var(--ok);border-radius:10px;padding:8px 12px;margin:0 0 12px}
+  .exres{background:var(--panel);border:2px solid var(--accent);border-radius:14px;padding:6px 16px 10px;margin:0 0 14px}
+  .exresp{background:var(--bg);border-radius:8px;padding:8px 10px;margin:4px 0 6px;white-space:pre-wrap}
+  .exl li.si{color:var(--ok)}.exl li.no{color:var(--muted)}
+  details.excaso summary{cursor:pointer}
   .chips{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px}
   .chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 14px;min-width:210px;max-width:320px;text-align:left}
   .chip b{font-size:1rem}
@@ -177,6 +182,7 @@
 
 <script src="tarjetas.js" charset="utf-8"></script>
 <script src="examen.js" charset="utf-8"></script>
+<script src="casos_extra.js" charset="utf-8"></script>
 <script>
 (() => {
 "use strict";
@@ -188,7 +194,10 @@ function load(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.p
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ storageOK=false; mem[k]=v; } }
 
 let stats = load(K_STATS, {});            // id -> {a, i, box, due, last, lm}
-let prefs = Object.assign({ soloErrores:false, temas:{}, metodo:"auto", espaciado:false, orden:"mezcla", vista:"temas", pinchInvertido:false }, load(K_PREFS, {}));
+let prefs = Object.assign({ soloErrores:false, temas:{}, metodo:"auto", espaciado:false, orden:"mezcla", vista:"temas", pinchInvertido:false, modos:{} }, load(K_PREFS, {}));
+// migración: el antiguo «solo errores» / «espaciado» / «por temas» pasan a ser el modo de cada asignatura
+(() => { const p = load(K_PREFS, {}); if (p.modos) return; const m = p.soloErrores ? "errores" : p.espaciado ? "hoy" : p.orden === "bloques" ? "temas" : "mezcla";
+  prefs.modos = {}; if (m !== "mezcla") window.ASIGNATURAS.forEach(a => prefs.modos[a.id] = m); prefs.soloErrores = false; prefs.espaciado = false; })();
 let imgCache = load(K_IMG, {});
 let ret = load(K_RET, {});                // método -> {a,i}: repasos hechos 12 h o más después
 let exData = load(K_EXAM, {});            // "asig|caso|apartado" -> {txt, ok:[índices de ideas marcadas]}
@@ -205,7 +214,9 @@ const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase
 function barajar(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 /* ---------- datos derivados ---------- */
+const etiquetaTema = c => c._temas[0] === "E" ? "Examen" : c._temas[0] === "A" ? "Ampliación · " + c.tema : c.tema;
 function temasDe(c){
+  if (c.amp) return ["A"];                       // ampliación: autores, historia y datos que no suelen caer en el examen
   if (/^\s*examen/i.test(c.tema)) return ["E"];
   const m = c.tema.match(/\d+/g);
   return m ? m.map(n => String(+n)) : ["E"];
@@ -316,17 +327,48 @@ function peso(c){
 }
 function elegibles(){
   let lista = cardsDe(ui.asig).filter(c => c._temas.some(t => ui.temasSel.includes(t)));
-  if (prefs.soloErrores) lista = lista.filter(c => esError(c.id));
-  if (prefs.espaciado) lista = lista.filter(c => tocaHoy(c.id));
-  return lista;
+  return lista.filter(pasaModo);
+}
+/* modos de estudio de cada asignatura: qué tarjetas salen y en qué orden */
+const MODOS = {
+  mezcla:   ["🎲 Aleatorio (más peso a las que fallo)", "Salen mezcladas; las que más fallas aparecen más a menudo. Primero pasan todas una vez."],
+  errores:  ["🎯 Repaso de errores (menos del 20 %)", "Solo las tarjetas con menos del 20 % de aciertos."],
+  falladas: ["📉 Las más falladas primero", "Empieza por las de peor porcentaje, luego las demás; las no vistas al final."],
+  nuevas:   ["🆕 Solo las que aún no he visto", "Aleatorio entre las tarjetas sin practicar."],
+  hoy:      ["📅 Las que me toca repasar hoy", "Repaso espaciado: las que ya tocan según las cajas de Leitner."],
+  temas:    ["📚 Por temas, en bloques", "Tema 1 completo, luego el 2, etc."],
+  grupos:   ["🧩 Por grupos de contenido", "Sigue el orden de los bloques de «Por contenidos»."],
+  temario:  ["🔢 En el orden del temario", "Por tema y apartado, como aparecen en los apuntes."]
+};
+const modoDe = () => (prefs.modos && prefs.modos[ui.asig]) || "mezcla";
+const ETIQUETAS = { referentes: "🎨 Solo referentes" };
+const etiquetaActiva = () => (prefs.etq && prefs.etq[ui.asig]) || "";
+function pasaModo(c){
+  const et = etiquetaActiva(); if (et && c.tag !== et) return false;
+  const m = modoDe();
+  if (m === "errores") return esError(c.id);
+  if (m === "hoy") return tocaHoy(c.id);
+  if (m === "nuevas") return !S(c.id).i;
+  return true;
+}
+const numTema = c => { const t = c._temas[0]; return t === "E" ? 99 : t === "A" ? 98 : +t; };
+const cmpId = (a, b) => a.id.localeCompare(b.id, "es", {numeric:true});
+function ordenar(lista){
+  if (lista._fijo) return lista.slice();
+  const m = modoDe();
+  if (m === "temas") return lista.slice().sort((a, b) => numTema(a) - numTema(b) || cmpId(a, b));
+  if (m === "temario") return lista.slice().sort((a, b) => numTema(a) - numTema(b) || String(a.sec || "").localeCompare(String(b.sec || ""), "es", {numeric:true}) || cmpId(a, b));
+  if (m === "grupos"){
+    const gs = gruposDe(ui.asig), gi = c => { const i = gs.findIndex(g => g.temas.some(t => c._temas.includes(t))); return i < 0 ? 99 : i; };
+    return lista.slice().sort((a, b) => gi(a) - gi(b) || numTema(a) - numTema(b) || cmpId(a, b));
+  }
+  if (m === "falladas"){ const p = c => S(c.id).i ? pct(c.id) : 2; return barajar(lista).sort((a, b) => p(a) - p(b)); }
+  return barajar(lista);
 }
 function iniciarSesion(lista){
   ui.sesion = {ok:0, ko:0}; ui.ultimo = null;
   lista = lista || elegibles();
-  if (prefs.orden === "bloques" && !lista._fijo){
-    const n = c => { const t = c._temas[0]; return t === "E" ? 99 : +t; };
-    ui.cola = lista.slice().sort((a, b) => n(a) - n(b) || a.id.localeCompare(b.id, "es", {numeric:true}));
-  } else ui.cola = lista._fijo ? lista.slice() : barajar(lista);
+  ui.cola = ordenar(lista);
   ui.vueltaTotal = ui.cola.length; ui.deCola = false;
   ui.actual = siguiente(); ui.volteada = false; ui.rev = []; ui.op = null;
 }
@@ -386,10 +428,6 @@ function vMenu(){
     <h1>📚 Tarjetas de estudio</h1>
     <p class="sub">Elige una asignatura. Las tarjetas que más fallas salen más a menudo. ${hoy ? `<b>${hoy}</b> tarjetas te tocan repasar hoy (repaso espaciado).` : ""}</p>
     <div class="topbar">
-      <label class="switch" title="Solo tarjetas con menos del 20 % de aciertos">
-        <input type="checkbox" id="soloErr" ${prefs.soloErrores ? "checked":""}>
-        <span><b>Repasar solo errores</b> <span class="sub" style="margin:0">(menos del 20 % de aciertos${hayErrores ? "" : " · aún no hay ninguna"})</span></span>
-      </label>
       <span class="spacer"></span>
       <button class="btn" id="btnBuscar">🔎 Buscar concepto</button>
       <button class="btn" id="btnStats">📊 Estadísticas</button>
@@ -406,7 +444,6 @@ function vMenu(){
           <div class="meta" style="margin-top:4px">Dominio medio: ${media} %</div></button>`;
       }).join("")}
     </div>`;
-  $("#soloErr").onchange = e => { prefs.soloErrores = e.target.checked; guardarPrefs(); vMenu(); };
   $("#btnStats").onclick = () => ir("stats");
   $("#btnBuscar").onclick = () => ir("buscar");
   app.querySelectorAll(".asig").forEach(b => b.onclick = () => { ui.asig = b.dataset.a; ui.temasSel = (prefs.temas[ui.asig] || []).slice(); ir("temas"); });
@@ -414,12 +451,13 @@ function vMenu(){
 
 function listaTemas(asig){
   const nums = [...new Set(cardsDe(asig).flatMap(c => c._temas))];
-  const n = nums.filter(t => t !== "E").sort((a,b) => a - b);
-  return nums.includes("E") ? [...n, "E"] : n;
+  const n = nums.filter(t => t !== "E" && t !== "A").sort((a,b) => a - b);
+  return [...n, ...(nums.includes("A") ? ["A"] : []), ...(nums.includes("E") ? ["E"] : [])];
 }
 function gruposDe(asig){
   const hay = listaTemas(asig);
   const out = ((window.GRUPOS && window.GRUPOS[asig]) || []).map(g => Object.assign({}, g, { temas: g.temas.filter(t => hay.includes(t)) })).filter(g => g.temas.length);
+  if (hay.includes("A")) out.push({ id: "am", nombre: "Ampliación", desc: "Autores, historia y datos que no suelen caer en el examen", temas: ["A"] });
   if (hay.includes("E")) out.push({ id: "ex", nombre: "Examen", desc: "Consejos, preguntas y casos de examen", temas: ["E"] });
   return out;
 }
@@ -434,22 +472,21 @@ function chipsGrupos(asig, cuenta){
 }
 function vTemas(){
   const a = asigById[ui.asig], temas = listaTemas(ui.asig);
-  const cuenta = t => cardsDe(ui.asig).filter(c => c._temas.includes(t) && (!prefs.soloErrores || esError(c.id)) && (!prefs.espaciado || tocaHoy(c.id))).length;
+  const cuenta = t => cardsDe(ui.asig).filter(c => c._temas.includes(t) && pasaModo(c)).length;
   const total = elegibles().length;
   app.innerHTML = `
     ${banner()}
     <div class="topbar"><button class="btn" id="back">← Asignaturas</button><span class="spacer"></span>
-      ${prefs.soloErrores ? `<span class="pill on">Solo errores (&lt; 20 %)</span>` : ""}</div>
+      ${etiquetaActiva() ? `<span class="pill on">${esc(ETIQUETAS[etiquetaActiva()])}</span>` : ""}<span class="pill on">${esc(MODOS[modoDe()][0])}</span></div>
     <h2>${a.emoji} ${esc(a.nombre)}</h2>
     <p class="sub">Marca los temas que quieres estudiar: solo saldrán tarjetas de los temas seleccionados.</p>
 
     <div class="opts">
       <div class="opt"><label for="metodo">Método de estudio</label>
         <select id="metodo">${Object.entries(METODOS).map(([k,v]) => `<option value="${k}" ${prefs.metodo === k ? "selected":""}>${esc(v)}</option>`).join("")}</select></div>
-      <div class="opt"><label for="orden">Orden de las tarjetas</label>
-        <select id="orden"><option value="mezcla" ${prefs.orden==="mezcla"?"selected":""}>Mezclado (entrelazado)</option><option value="bloques" ${prefs.orden==="bloques"?"selected":""}>Por temas (en bloques)</option></select></div>
-      <div class="opt"><label>Repaso espaciado</label>
-        <label class="chk"><input type="checkbox" id="espaciado" ${prefs.espaciado ? "checked":""}> Solo las que me tocan hoy (cajas de Leitner)</label></div>
+      <div class="opt"><label for="modo">Cómo quiero que salgan las tarjetas</label>
+        <select id="modo">${Object.entries(MODOS).map(([k, v]) => `<option value="${k}" ${modoDe() === k ? "selected":""}>${esc(v[0])}</option>`).join("")}</select>
+        <div class="sub" style="margin:4px 0 0;font-size:.8rem">${esc(MODOS[modoDe()][1])}</div></div>
     </div>
     <details class="info"><summary>ℹ️ Qué hace cada método y por qué</summary><ul>
       <li><b>Recuerdo activo</b>: intentar recordar antes de ver la respuesta. Es de las técnicas con mayor evidencia (práctica de recuperación).</li>
@@ -466,14 +503,16 @@ function vTemas(){
     <div class="topbar">
       <button class="btn small ${prefs.vista === "contenidos" ? "" : "primary"}" id="vTemasBtn">Por temas</button>
       <button class="btn small ${prefs.vista === "contenidos" ? "primary" : ""}" id="vContBtn">Por contenidos</button>
-      <button class="btn small" id="todos">Seleccionar todos</button>
+      <button class="btn small" id="todos" title="Todos los temas menos la ampliación">Seleccionar todos</button>
+      ${temas.includes("A") ? `<button class="btn small" id="aislarAmp" title="Estudiar solo la ampliación">🎓 Aislar ampliación</button>` : ""}
+      ${Object.entries(ETIQUETAS).filter(([k]) => cardsDe(ui.asig).some(c => c.tag === k)).map(([k, n]) => `<button class="btn small ${etiquetaActiva() === k ? "primary" : ""}" data-etq="${k}" title="Filtra por este tipo de contenido dentro de los temas marcados (también dentro de la ampliación)">${n}</button>`).join("")}
       <button class="btn small" id="ninguno">Quitar todos</button>
     </div>
     <div class="chips" style="--c:${a.color}">
       ${prefs.vista === "contenidos" ? chipsGrupos(ui.asig, cuenta) : temas.map(t => {
         const n = cuenta(t), on = ui.temasSel.includes(t);
-        const nombre = t === "E" ? "Examen" : "Tema " + t;
-        const desc = t === "E" ? "Consejos, preguntas y casos de examen" : (TEMAS[ui.asig] && TEMAS[ui.asig][t]) || "";
+        const nombre = t === "E" ? "Examen" : t === "A" ? "Ampliación" : "Tema " + t;
+        const desc = t === "E" ? "Consejos, preguntas y casos de examen" : t === "A" ? "Autores, historia y datos que no suelen caer en el examen" : (TEMAS[ui.asig] && TEMAS[ui.asig][t]) || "";
         return `<button class="chip ${on ? "on":""} ${n ? "" : "empty"}" data-t="${t}" ${n ? "" : "disabled"}>
           <b>${nombre}</b><span>${esc(desc)}</span><span>${n} tarjeta${n === 1 ? "" : "s"}</span></button>`;
       }).join("")}
@@ -498,11 +537,17 @@ function vTemas(){
     }
     const t = b.dataset.t; ui.temasSel = ui.temasSel.includes(t) ? ui.temasSel.filter(x => x !== t) : [...ui.temasSel, t]; guardar();
   });
-  $("#todos").onclick = () => { ui.temasSel = temas.filter(t => cuenta(t)); guardar(); };
+  $("#todos").onclick = () => { ui.temasSel = temas.filter(t => cuenta(t) && t !== "A"); guardar(); };
+  app.querySelectorAll("[data-etq]").forEach(b => b.onclick = () => {
+    const k = b.dataset.etq, on = etiquetaActiva() === k;
+    prefs.etq = Object.assign({}, prefs.etq, { [ui.asig]: on ? "" : k });
+    if (!on && !ui.temasSel.length) ui.temasSel = temas.filter(t => t !== "A" && cardsDe(ui.asig).some(c => c._temas.includes(t) && c.tag === k));
+    guardar();
+  });
+  if ($("#aislarAmp")) $("#aislarAmp").onclick = () => { ui.temasSel = cuenta("A") ? ["A"] : []; guardar(); };
   $("#ninguno").onclick = () => { ui.temasSel = []; guardar(); };
   $("#metodo").onchange = e => { prefs.metodo = e.target.value; guardarPrefs(); };
-  $("#orden").onchange = e => { prefs.orden = e.target.value; guardarPrefs(); };
-  $("#espaciado").onchange = e => { prefs.espaciado = e.target.checked; guardarPrefs(); vTemas(); };
+  $("#modo").onchange = e => { prefs.modos = Object.assign({}, prefs.modos, { [ui.asig]: e.target.value }); guardarPrefs(); vTemas(); };
   $("#go").onclick = () => { iniciarSesion(); ir("tarjeta"); };
   $("#volc").onclick = () => { ui.volcado = ""; ui.rev = null; ir("volcado"); };
   if ($("#exBtn")) $("#exBtn").onclick = () => { ui.exTab = "examen"; ui.exCaso = 0; ir("examen"); };
@@ -511,7 +556,7 @@ function vTemas(){
 
 /* ---------- pantalla de tarjeta: un método distinto según el contenido ---------- */
 function cabecera(c, a){
-  const tema = c._temas[0] === "E" ? "Examen" : c.tema;
+  const tema = etiquetaTema(c);
   const t = tipoDe(c);
   return { tema, pic: `<div class="pic"><span class="emo">${c.emoji || "📌"}</span></div>`,
            chip: `<div class="metodo">Método: <b>${esc(METODOS[ui.metodoActual])}</b>${prefs.metodo === "auto" ? ` · ${esc(MOTIVO[t])}` : ""}${ui.nota ? ` · ${esc(ui.nota)}` : ""}</div>` };
@@ -722,8 +767,8 @@ function activarZoom(svg){
 function vMapa(){
   const a = asigById[ui.asig], mp = ui.mapa, temas = listaTemas(ui.asig), cs = cardsDe(ui.asig);
   if (!mp.view) mp.view = { x:0, y:0, w:1000, h:1000 };
-  const nom = t => t === "E" ? "Examen" : "Tema " + t;
-  const tit = t => t === "E" ? "Consejos y casos de examen" : (TEMAS[ui.asig] && TEMAS[ui.asig][t]) || "";
+  const nom = t => t === "E" ? "Examen" : t === "A" ? "Ampliación" : "Tema " + t;
+  const tit = t => t === "E" ? "Consejos y casos de examen" : t === "A" ? "Autores, historia y datos aparte" : (TEMAS[ui.asig] && TEMAS[ui.asig][t]) || "";
   const delTema = t => cs.filter(c => c._temas.includes(t));
   const cx = 500, cy = 500;
   const lineas = (ls, y0, st) => ls.map((l, i) => `<text x="0" y="${y0 + i * 17}" text-anchor="middle" style="font-size:14px;${st || ""}">${esc(l)}</text>`).join("");
@@ -835,7 +880,7 @@ function vBuscar(){
     hits.sort((x, y) => x.s - y.s);
     $("#nres").textContent = hits.length ? hits.length + " resultado" + (hits.length === 1 ? "" : "s") + (hits.length > 60 ? " (se muestran 60)" : "") : "Sin resultados. Prueba con menos palabras o sin tildes.";
     res.innerHTML = hits.slice(0, 60).map(({ c }) => {
-      const a = asigById[c.asig], tema = c._temas[0] === "E" ? "Examen" : c.tema;
+      const a = asigById[c.asig], tema = etiquetaTema(c);
       return `<details class="hit" style="--c:${a.color}"><summary><b>${esc(c.concepto)}</b><span>${esc(a.corto)} · ${esc(tema)}</span></summary><p>${esc(c.respuesta)}</p></details>`;
     }).join("");
   };
@@ -847,10 +892,41 @@ function vBuscar(){
 }
 
 /* ---------- examen y ejercicios de cada asignatura ---------- */
+/* corrección orientativa: busca en tu respuesta las palabras clave de cada idea de la guía */
+const STOP_EX = new Set("para como esta este estos estas entre sobre desde hasta cuando donde porque pueden puede debe deben tiene tienen cada otros otras mismo misma ellos ellas tambien ademas luego antes despues segun ejemplo".split(" "));
+const raices = s => [...new Set(norm(s).split(/[^a-z0-9]+/).filter(w => w.length >= 5 && !STOP_EX.has(w)).map(w => w.slice(0, 5)))];
+const nPalabras = t => (String(t || "").trim().match(/\S+/g) || []).length;
+function ideaCubierta(txt, g){
+  const gs = raices(g); if (!gs.length) return false;
+  const ts = new Set(raices(txt));
+  return gs.filter(x => ts.has(x)).length >= Math.max(2, Math.ceil(gs.length * 0.35));
+}
+const hechosDe = () => exData._hechos || (exData._hechos = {});
+function resultadoCaso(asig, ci, snap){
+  const c = EXA[asig].casos[ci], n = c.apartados.length, tot = c.apartados.reduce((t, ap) => t + (ap.pts || 0), 0);
+  let nota = 0, palabras = 0;
+  const filas = c.apartados.map(ap => {
+    const st = snap ? { txt:(snap.txt || {})[ap.n] || "", ok:(snap.ok || {})[ap.n] || [] } : (exData[`${asig}|${ci}|${ap.n}`] || { txt:"", ok:[] });
+    const w = nPalabras(st.txt), ok = (st.ok || []).length, frac = ap.g.length ? Math.min(1, ok / ap.g.length) : 0;
+    nota += 10 * frac * (tot ? (ap.pts || 0) / tot : 1 / n); palabras += w;
+    return { ap, w, ok, frac, ids: st.ok || [], txt: st.txt };
+  });
+  return { filas, nota: Math.round(nota * 10) / 10, palabras, tot };
+}
+function textoParaClaude(asig, ci){
+  const c = EXA[asig].casos[ci], a = asigById[asig];
+  const r = resultadoCaso(asig, ci);
+  return `Corrígeme este caso práctico de examen del Máster de Formación del Profesorado (UNIR), asignatura «${a.nombre}». Hazlo como un profesor: nota por apartado según los puntos, qué ideas faltan, errores de contenido y faltas de ortografía. Máximo 2 caras.\n\n${c.titulo}\n${c.enunciado}\n\n` +
+    r.filas.map(f => `${f.ap.n}) ${f.ap.t}${f.ap.pts ? " (" + f.ap.pts + " puntos)" : ""}\nMi respuesta: ${f.txt || "(sin responder)"}`).join("\n\n");
+}
+
 function vExamen(){
   const a = asigById[ui.asig], d = EXA[ui.asig];
   if (!d){ ir("temas"); return; }
   const tab = ui.exTab || "examen", lista = items => `<ul class="exl">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  const hechos = hechosDe(), kh = ci => `${ui.asig}|${ci}`;
+  const nHechos = d.casos.filter((_, i) => hechos[kh(i)]).length;
+  const msg = ui.exMsg ? `<p class="exmsg">${esc(ui.exMsg)}</p>` : ""; ui.exMsg = "";
   let cuerpo = "";
   if (tab === "examen"){
     cuerpo = `<p class="sub">${esc(d.resumen)}</p>
@@ -858,22 +934,47 @@ function vExamen(){
       <h3>Cómo responder cada caso</h3><ol class="exl">${EXC.plantilla.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
       <h3>Consejos para esta asignatura</h3>${lista(d.consejos)}`;
   } else if (tab === "casos"){
-    const ci = Math.min(ui.exCaso || 0, d.casos.length - 1), c = d.casos[ci];
+    const ci = Math.min(ui.exCaso || 0, d.casos.length - 1), c = d.casos[ci], hecho = hechos[kh(ci)];
     const total = c.apartados.reduce((t, ap) => t + (ap.pts || 0), 0);
-    cuerpo = `<p class="sub">Practica como en el examen: escribe tu respuesta (máx. 2 caras) y luego abre la guía y marca las ideas que has incluido. Se guarda en este dispositivo.</p>
-      <div class="topbar">${d.casos.map((x, i) => `<button class="btn small ${i === ci ? "primary" : ""}" data-caso="${i}">${esc(x.titulo.split(" · ")[0])}</button>`).join("")}</div>
-      <div class="excaso"><h3>${esc(c.titulo)}</h3><p>${esc(c.enunciado)}</p>
+    const mostrar = ui.exCorregido === ci;
+    let res = "";
+    if (mostrar){
+      const r = resultadoCaso(ui.asig, ci);
+      res = `<div class="exres"><h3>Corrección orientativa</h3>
+        <p class="sub">Compara las palabras clave de tu respuesta con las ideas de la guía. No entiende el sentido ni la ortografía: úsala como pista y ajusta las casillas a mano.</p>
+        <ul class="exl">${r.filas.map(f => `<li><b>${esc(f.ap.n)}.</b> ${f.ok}/${f.ap.g.length} ideas · ${f.w} palabras${f.ap.pts ? ` · ≈ ${(Math.round(f.ap.pts * f.frac * 10) / 10)} de ${f.ap.pts} pt` : ""}${!f.w ? " · <i>sin responder</i>" : f.w < 25 ? " · <i>muy corta</i>" : ""}</li>`).join("")}</ul>
+        <p><b>Nota orientativa: ${r.nota} / 10</b> · ${r.palabras} palabras en total${r.palabras > 800 ? " (puede que no quepa en 2 caras)" : ""}.</p></div>`;
+    }
+    cuerpo = `<p class="sub">Practica como en el examen: escribe tu respuesta (máx. 2 caras) y pulsa <b>Corregir</b>. Se guarda en este dispositivo. Casos hechos: <b>${nHechos}</b> de ${d.casos.length}.</p>
+      <div class="topbar">${d.casos.map((x, i) => `<button class="btn small ${i === ci ? "primary" : ""}" data-caso="${i}">${hechos[kh(i)] ? "✓ " : ""}${esc(x.titulo.split(" · ")[0])}</button>`).join("")}</div>
+      <div class="topbar"><button class="btn small" id="exPrev" ${ci ? "" : "disabled"}>← Anterior</button><button class="btn small" id="exNext" ${ci < d.casos.length - 1 ? "" : "disabled"}>Siguiente →</button><span class="spacer"></span><button class="btn small" id="exNuevo">🆕 Caso nuevo</button></div>
+      ${msg}
+      <div class="excaso"><h3>${esc(c.titulo)}</h3>${hecho ? `<p class="exmsg">✓ Hecho el ${new Date(hecho.fecha).toLocaleDateString("es")} · nota orientativa ${hecho.nota} / 10. Está en «Casos hechos».</p>` : ""}<p>${esc(c.enunciado)}</p>
       ${total ? `<p class="sub">Suman ${total} puntos.</p>` : `<p class="sub">El modelo no muestra los puntos de cada apartado: reparte las dos caras a partes iguales.</p>`}</div>
-      ${c.apartados.map((ap, ai) => {
+      ${c.apartados.map(ap => {
         const k = `${ui.asig}|${ci}|${ap.n}`, st = exData[k] || { txt:"", ok:[] };
         return `<div class="exap" data-k="${esc(k)}">
           <div class="exh"><b>${esc(ap.n)}.</b> ${esc(ap.t)} ${ap.pts ? `<span class="pill on">${ap.pts} pt</span>` : ""}</div>
           <textarea class="extxt" rows="5" placeholder="Escribe aquí tu respuesta…">${esc(st.txt || "")}</textarea>
-          <details class="info"><summary>Guía de respuesta · <span class="cnt">${(st.ok || []).length}/${ap.g.length}</span> ideas marcadas</summary>
+          <details class="info" ${mostrar ? "open" : ""}><summary>Guía de respuesta · <span class="cnt">${(st.ok || []).length}/${ap.g.length}</span> ideas marcadas</summary>
             ${ap.g.map((g, gi) => `<label class="exck"><input type="checkbox" data-gi="${gi}" ${(st.ok || []).includes(gi) ? "checked" : ""}> <span>${esc(g)}</span></label>`).join("")}
           </details></div>`;
       }).join("")}
-      <div class="topbar"><button class="btn small" id="exBorrar">Borrar mis respuestas de este caso</button></div>`;
+      ${res}
+      <div class="topbar"><button class="btn primary" id="exCorregir">✔ Corregir</button><button class="btn" id="exTerminar">🏁 Terminar caso y guardar</button><button class="btn small" id="exCopiar" title="Copia el caso y tus respuestas para pegarlo en un chat con Claude y que te lo corrija con detalle">📋 Copiar para que Claude lo corrija</button><button class="btn small" id="exBorrar">Borrar mis respuestas</button></div>`;
+  } else if (tab === "hechos"){
+    const idx = d.casos.map((_, i) => i).filter(i => hechos[kh(i)]);
+    const media = idx.length ? Math.round(10 * idx.reduce((t, i) => t + hechos[kh(i)].nota, 0) / idx.length) / 10 : null;
+    cuerpo = `<p class="sub">${idx.length ? `${idx.length} caso${idx.length === 1 ? "" : "s"} hecho${idx.length === 1 ? "" : "s"} · nota media orientativa ${media} / 10.` : "Aún no has terminado ningún caso. Cuando pulses «Terminar caso y guardar» aparecerá aquí."}</p>
+      ${idx.map(i => {
+        const h = hechos[kh(i)], c = d.casos[i], r = resultadoCaso(ui.asig, i, h);
+        return `<details class="excaso"><summary><b>${esc(c.titulo)}</b> · ${new Date(h.fecha).toLocaleDateString("es")} · <b>${h.nota} / 10</b></summary>
+          <p class="sub">${esc(c.enunciado)}</p>
+          ${r.filas.map(f => `<div class="exh"><b>${esc(f.ap.n)}.</b> ${esc(f.ap.t)} <span class="pill on">${f.ok}/${f.ap.g.length} ideas</span></div>
+            <p class="exresp">${f.txt ? esc(f.txt) : "<i>Sin respuesta</i>"}</p>
+            <ul class="exl">${f.ap.g.map((g, gi) => `<li class="${f.ids.includes(gi) ? "si" : "no"}">${f.ids.includes(gi) ? "✓" : "✗"} ${esc(g)}</li>`).join("")}</ul>`).join("")}
+          <div class="topbar"><button class="btn small" data-rehacer="${i}">↻ Rehacer este caso</button></div></details>`;
+      }).join("")}`;
   } else {
     cuerpo = `<p class="sub">Lo que piden tus actividades y sus criterios. Te sirve para saber qué contenidos y competencias tienes que dominar. Las rúbricas completas están en el aula virtual.</p>
       ${d.trabajos.map(t => `<div class="excaso"><h3>${esc(t.nombre)}</h3><p class="sub" style="margin-bottom:8px">${esc(t.formato)}</p>
@@ -883,11 +984,13 @@ function vExamen(){
     <div class="topbar"><button class="btn" id="back">← ${esc(a.nombre)}</button></div>
     <h2>${a.emoji} Examen y ejercicios</h2>
     <div class="topbar">
-      ${[["examen","El examen"],["casos","Practicar casos"],["trabajos","Mis trabajos"]].map(([k, n]) => `<button class="btn small ${tab === k ? "primary" : ""}" data-tab="${k}">${n}</button>`).join("")}
+      ${[["examen","El examen"],["casos","Practicar casos"],["hechos","Casos hechos (" + nHechos + ")"],["trabajos","Mis trabajos"]].map(([k, n]) => `<button class="btn small ${tab === k ? "primary" : ""}" data-tab="${k}">${n}</button>`).join("")}
     </div>${cuerpo}`;
+  const ci = Math.min(ui.exCaso || 0, d.casos.length - 1);
+  const limpiar = i => { Object.keys(exData).filter(k => k.startsWith(`${ui.asig}|${i}|`)).forEach(k => delete exData[k]); };
   $("#back").onclick = () => ir("temas");
   app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { ui.exTab = b.dataset.tab; vExamen(); window.scrollTo(0, 0); });
-  app.querySelectorAll("[data-caso]").forEach(b => b.onclick = () => { ui.exCaso = +b.dataset.caso; vExamen(); window.scrollTo(0, 0); });
+  app.querySelectorAll("[data-caso]").forEach(b => b.onclick = () => { ui.exCaso = +b.dataset.caso; ui.exCorregido = null; vExamen(); window.scrollTo(0, 0); });
   app.querySelectorAll(".exap").forEach(el => {
     const k = el.dataset.k, get = () => exData[k] || (exData[k] = { txt:"", ok:[] });
     el.querySelector(".extxt").oninput = e => { get().txt = e.target.value; save(K_EXAM, exData); };
@@ -897,11 +1000,48 @@ function vExamen(){
       save(K_EXAM, exData); el.querySelector(".cnt").textContent = s.ok.length + "/" + el.querySelectorAll("input[type=checkbox]").length;
     });
   });
-  if ($("#exBorrar")) $("#exBorrar").onclick = () => {
+  app.querySelectorAll("[data-rehacer]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.rehacer;
+    if (!confirm("¿Rehacer este caso? Se borrará su resultado guardado y tus respuestas.")) return;
+    delete hechos[kh(i)]; limpiar(i); save(K_EXAM, exData); ui.exCaso = i; ui.exTab = "casos"; ui.exCorregido = null; vExamen();
+  });
+  if (tab !== "casos") return;
+  const corregir = () => {
+    d.casos[ci].apartados.forEach(ap => {
+      const k = `${ui.asig}|${ci}|${ap.n}`, s = exData[k] || (exData[k] = { txt:"", ok:[] });
+      s.ok = ap.g.map((g, gi) => ideaCubierta(s.txt, g) ? gi : -1).filter(x => x >= 0);
+    });
+    save(K_EXAM, exData); ui.exCorregido = ci;
+  };
+  $("#exCorregir").onclick = () => { corregir(); vExamen(); };
+  $("#exPrev").onclick = () => { ui.exCaso = ci - 1; ui.exCorregido = null; vExamen(); window.scrollTo(0, 0); };
+  $("#exNext").onclick = () => { ui.exCaso = ci + 1; ui.exCorregido = null; vExamen(); window.scrollTo(0, 0); };
+  $("#exNuevo").onclick = () => {
+    const orden = d.casos.map((_, i) => (ci + 1 + i) % d.casos.length), sig = orden.find(i => !hechos[kh(i)] && i !== ci);
+    if (sig === undefined){ ui.exMsg = "Has hecho todos los casos. Rehaz alguno desde «Casos hechos»."; vExamen(); return; }
+    ui.exCaso = sig; ui.exCorregido = null; vExamen(); window.scrollTo(0, 0);
+  };
+  $("#exTerminar").onclick = () => {
+    const r0 = resultadoCaso(ui.asig, ci);
+    if (!r0.palabras && !confirm("No has escrito nada en este caso. ¿Guardarlo igualmente?")) return;
+    corregir();
+    const r = resultadoCaso(ui.asig, ci), snap = { fecha: Date.now(), nota: r.nota, txt:{}, ok:{} };
+    r.filas.forEach(f => { snap.txt[f.ap.n] = f.txt || ""; snap.ok[f.ap.n] = f.ids; });
+    hechos[kh(ci)] = snap; limpiar(ci); save(K_EXAM, exData);
+    const orden = d.casos.map((_, i) => (ci + 1 + i) % d.casos.length), sig = orden.find(i => !hechos[kh(i)]);
+    ui.exCorregido = null;
+    if (sig === undefined){ ui.exMsg = "¡Has terminado todos los casos! Mira tus resultados en «Casos hechos»."; }
+    else { ui.exCaso = sig; ui.exMsg = `Guardado en «Casos hechos» (nota orientativa ${snap.nota} / 10). Aquí tienes un caso nuevo.`; }
+    vExamen(); window.scrollTo(0, 0);
+  };
+  $("#exCopiar").onclick = async () => {
+    const t = textoParaClaude(ui.asig, ci);
+    try{ await navigator.clipboard.writeText(t); alert("Copiado. Pégalo en un chat con Claude y pídele que te lo corrija."); }
+    catch(e){ prompt("Copia este texto y pégalo en un chat con Claude:", t); }
+  };
+  $("#exBorrar").onclick = () => {
     if (!confirm("¿Borrar lo que has escrito y marcado en este caso?")) return;
-    const ci = Math.min(ui.exCaso || 0, d.casos.length - 1);
-    Object.keys(exData).filter(k => k.startsWith(`${ui.asig}|${ci}|`)).forEach(k => delete exData[k]);
-    save(K_EXAM, exData); vExamen();
+    limpiar(ci); save(K_EXAM, exData); ui.exCorregido = null; vExamen();
   };
 }
 
