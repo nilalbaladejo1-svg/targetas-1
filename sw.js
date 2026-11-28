@@ -1,6 +1,6 @@
 /* Service worker: deja la app disponible sin internet.
    Sube el número de VERSION cada vez que cambies archivos, para que los móviles se actualicen. */
-const VERSION = "v13";
+const VERSION = "v14";
 const CACHE = "tarjetas-" + VERSION;
 const ARCHIVOS = ["./", "./index.html", "./tarjetas.js", "./examen.js", "./casos_extra.js", "./manifest.webmanifest",
   "./icono-192.png", "./icono-512.png", "./icono-maskable-512.png", "./apple-touch-icon.png"];

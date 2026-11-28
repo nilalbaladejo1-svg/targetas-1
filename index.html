@@ -97,7 +97,7 @@
   .card.flip{transform:rotateY(180deg)}
   .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:46px 20px 20px;text-align:center;border-top:10px solid var(--c);overflow:hidden}
   .face.back{transform:rotateY(180deg)}
-  .pic{display:flex;align-items:center;justify-content:center;height:42%;width:100%;flex:0 1 auto}
+  .pic{display:flex;align-items:center;justify-content:center;height:42%;width:100%;flex:0 1 auto;min-height:0;overflow:hidden}
   .pic .emo{font-size:clamp(3.5rem,14vw,6.5rem);line-height:1}
   .pic img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
   .pic.small{height:28%}
@@ -119,7 +119,8 @@
 
   /* paneles de otros métodos */
   .work{width:min(640px,100%);background:var(--panel);border:1px solid var(--line);border-top:10px solid var(--c);border-radius:22px;box-shadow:var(--shadow);padding:20px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
-  .work .pic{height:auto;min-height:90px;max-height:150px}
+  .work .pic{height:auto;min-height:90px;max-height:150px;overflow:hidden}
+  .work .pic img{max-height:150px}
   .work .pic .emo{font-size:4.5rem}
   .slots{display:flex;flex-direction:column;gap:8px;width:100%}
   .slot{border:2px dashed var(--line);border-radius:12px;padding:10px 12px;text-align:left;background:transparent;width:100%}
@@ -327,7 +328,35 @@ function peso(c){
 }
 function elegibles(){
   let lista = cardsDe(ui.asig).filter(c => c._temas.some(t => ui.temasSel.includes(t)));
-  return lista.filter(pasaModo);
+  return lista.filter(pasaModo).filter(c => !c.amp || ampOk(c));
+}
+/* contenido específico de la ampliación (referentes, autores…) */
+const SUBS = {
+  referentes: ["🎨 Referentes (artistas)", "Artistas y colectivos que se citan como ejemplo"],
+  autores:    ["🧠 Autores y teorías", "Quién dijo qué: pedagogos, psicólogos y teóricos"],
+  historia:   ["🏛️ Historia y movimientos", "Bauhaus, Arts and Crafts, Montessori, posmodernidad…"],
+  datos:      ["📌 Instituciones y datos", "UNESCO, patrimonio, informes"]
+};
+const ampOk = c => { const s = prefs.ampSel && prefs.ampSel[ui.asig]; return !s || s.includes(c.sub); };
+function vAmp(){
+  const a = asigById[ui.asig];
+  const cs = cardsDe(ui.asig).filter(c => c.amp && pasaModo(c));
+  const subs = Object.keys(SUBS).filter(k => cs.some(c => c.sub === k));
+  const s = prefs.ampSel && prefs.ampSel[ui.asig], on = k => !s || s.includes(k);
+  const total = elegibles().length;
+  app.innerHTML = `${banner()}
+    <div class="topbar"><button class="btn" id="back">← Temas</button></div>
+    <h2>${a.emoji} Ampliación</h2>
+    <p class="sub">Elige qué contenido de la ampliación quieres estudiar ahora.${ui.temasSel.length > 1 ? " Los demás temas marcados salen igual." : ""}</p>
+    <div class="chips" style="--c:${a.color}">${subs.map(k => `<button class="chip ${on(k) ? "on" : ""}" data-s="${k}"><b>${esc(SUBS[k][0])}</b><span>${esc(SUBS[k][1])}</span><span>${cs.filter(c => c.sub === k).length} tarjetas</span></button>`).join("")}</div>
+    <div class="topbar"><button class="btn small" id="sAll">Todo</button><button class="btn small" id="sNone">Ninguno</button></div>
+    <div class="topbar"><button class="btn primary" id="goA" ${total ? "" : "disabled"}>Empezar · ${total} tarjeta${total === 1 ? "" : "s"}</button></div>`;
+  const poner = lista => { prefs.ampSel = Object.assign({}, prefs.ampSel, { [ui.asig]: lista }); guardarPrefs(); vAmp(); };
+  $("#back").onclick = () => ir("temas");
+  app.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { const k = b.dataset.s; poner(on(k) ? subs.filter(x => on(x) && x !== k) : [...subs.filter(on), k]); });
+  $("#sAll").onclick = () => poner(subs.slice());
+  $("#sNone").onclick = () => poner([]);
+  $("#goA").onclick = () => { iniciarSesion(); ir("tarjeta"); };
 }
 /* modos de estudio de cada asignatura: qué tarjetas salen y en qué orden */
 const MODOS = {
@@ -417,7 +446,7 @@ function pintarImagen(c){
 /* ---------- pantallas ---------- */
 function render(){
   document.title = "Tarjetas de estudio · Máster UNIR";
-  ({ menu:vMenu, temas:vTemas, tarjeta:vTarjeta, stats:vStats, volcado:vVolcado, mapa:vMapa, examen:vExamen, buscar:vBuscar }[ui.pantalla])();
+  ({ menu:vMenu, temas:vTemas, tarjeta:vTarjeta, stats:vStats, volcado:vVolcado, mapa:vMapa, examen:vExamen, buscar:vBuscar, amp:vAmp }[ui.pantalla])();
 }
 
 function vMenu(){
@@ -504,7 +533,6 @@ function vTemas(){
       <button class="btn small ${prefs.vista === "contenidos" ? "" : "primary"}" id="vTemasBtn">Por temas</button>
       <button class="btn small ${prefs.vista === "contenidos" ? "primary" : ""}" id="vContBtn">Por contenidos</button>
       <button class="btn small" id="todos" title="Todos los temas menos la ampliación">Seleccionar todos</button>
-      ${temas.includes("A") ? `<button class="btn small" id="aislarAmp" title="Estudiar solo la ampliación">🎓 Aislar ampliación</button>` : ""}
       ${Object.entries(ETIQUETAS).filter(([k]) => cardsDe(ui.asig).some(c => c.tag === k)).map(([k, n]) => `<button class="btn small ${etiquetaActiva() === k ? "primary" : ""}" data-etq="${k}" title="Filtra por este tipo de contenido dentro de los temas marcados (también dentro de la ampliación)">${n}</button>`).join("")}
       <button class="btn small" id="ninguno">Quitar todos</button>
     </div>
@@ -544,11 +572,13 @@ function vTemas(){
     if (!on && !ui.temasSel.length) ui.temasSel = temas.filter(t => t !== "A" && cardsDe(ui.asig).some(c => c._temas.includes(t) && c.tag === k));
     guardar();
   });
-  if ($("#aislarAmp")) $("#aislarAmp").onclick = () => { ui.temasSel = cuenta("A") ? ["A"] : []; guardar(); };
   $("#ninguno").onclick = () => { ui.temasSel = []; guardar(); };
   $("#metodo").onchange = e => { prefs.metodo = e.target.value; guardarPrefs(); };
   $("#modo").onchange = e => { prefs.modos = Object.assign({}, prefs.modos, { [ui.asig]: e.target.value }); guardarPrefs(); vTemas(); };
-  $("#go").onclick = () => { iniciarSesion(); ir("tarjeta"); };
+  $("#go").onclick = () => {
+    if (ui.temasSel.includes("A") && cardsDe(ui.asig).some(c => c.amp && pasaModo(c))){ ir("amp"); return; }   // pantalla intermedia de la ampliación
+    iniciarSesion(); ir("tarjeta");
+  };
   $("#volc").onclick = () => { ui.volcado = ""; ui.rev = null; ir("volcado"); };
   if ($("#exBtn")) $("#exBtn").onclick = () => { ui.exTab = "examen"; ui.exCaso = 0; ir("examen"); };
   $("#mapaBtn").onclick = () => { ui.mapa = { tema:null, card:null, vista: window.innerWidth < 640 ? "esquema" : "mapa" }; ir("mapa"); };
